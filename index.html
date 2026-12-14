@@ -339,9 +339,9 @@ const IT={
  book:{k:'proj',n:'BookScout',org:'Side project',sh:'BookScout library',w:'side project',c:'--proj',sk:['py','ml','app','dq','etl'],url:'https://github.com/anand25116/BookScout',
    p:['A book recommender: TF-IDF and cosine similarity over descriptions and genres, metadata from Google Books with a Wikipedia fallback, and zero-shot genre tagging with BART-MNLI. It has its own scripts for cleaning malformed CSV rows, because of course it does.'],
    fact:['0-shot','genre tagging'],fact2:['2','metadata sources'],stack:'Flask · Pandas · Hugging Face · Chart.js'},
- nyc:{k:'proj',n:'NYC collisions',org:'Analysis project',sh:'NYC crossing',w:'analysis',c:'--proj',sk:['py'],url:'https://github.com/anand25116/NYC-collisions',
-   p:['Exploratory analysis of New York City collision data: patterns across boroughs, contributing factors, seasonal trends, and how they relate to injuries. Hence the little fender-bender at this crossing.'],
-   fact:['5','boroughs compared'],fact2:['4','angles: place, cause, season, injury'],stack:'Python · Jupyter'},
+ nyc:{k:'proj',n:'NYC collisions',org:'Data pipeline project',sh:'NYC crossing',w:'data pipeline',c:'--proj',sk:['py','sql','etl','dq'],url:'https://github.com/anand25116/NYC-collisions',page:'projects/nyc-collisions/',
+   p:['Every police-reported crash in New York since 2018, pulled from NYC Open Data by an incremental pipeline: a watermark plus a 30-day lookback catches crashes amended after the fact, raw pages land in a bronze parquet layer, and dbt on DuckDB dedupes, cleans and models them with tests on every run. A weekly GitHub Actions job refreshes it. Hence the little fender-bender at this crossing.'],
+   fact:['1M+','crashes processed'],fact2:['weekly','refresh, tested every run'],stack:'Python · SQL · dbt · DuckDB · GitHub Actions'},
  lake:{k:'hub',n:'Data lakehouse',org:'The pattern the whole town runs on',sh:'data lakehouse',c:'--water',sk:['sql','etl','dq','py','ml','pbi'],
    p:['Raw data from every job lands in the lake first. It gets cleaned and conformed on the way up, and only the modelled top layer is served. The same tables feed dashboards for people and features for ML models, which is where data work is heading.','This one is a drawing of how I think about the stack, not a single system I built. Click the jobs around it to see the real work.']},
  tenk:{k:'proj',n:'10-K scraper',org:'Automation project',sh:'10-K post office',w:'automation',c:'--proj',sk:['py','etl'],url:'https://github.com/anand25116/10-K-Web-Scraper',
@@ -579,6 +579,7 @@ function open(id){
     <h2>${esc(i.k=='job'?i.n:i.n)}</h2><p class="org">${esc(i.org)}</p>${dash(id)}
     <h3>the story</h3>${i.p.map(p=>`<p>${esc(p)}</p>`).join('')}
     <h3>skills used (tap to light up the map)</h3>${skillBtns(i.sk)}
+    ${i.page?`<a class="ext" href="${i.page}">Open the interactive project page →</a><br>`:''}
     ${i.url?`<a class="ext" href="${i.url}">Code on GitHub ↗</a><br>`:''}
     <button class="back" type="button" data-open="">← back to the town overview</button>`;
   countUp(I);
