@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wikipedia: Data stream mining · Anand Patel</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<meta name="description" content="How I expanded the English Wikipedia article on data stream mining: learning methods, delayed and partial labels, and fair evaluation, in nine sourced revisions.">
+<meta property="og:title" content="Wikipedia: Data stream mining · Anand Patel">
+<meta property="og:description" content="Learning before the outcome is known: my sourced expansion of Wikipedia's data stream mining article.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>try{const t=localStorage.getItem('town-theme'); if(t) document.documentElement.dataset.theme=t;}catch(e){}</script>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f5f8fc; --panel:#ffffff; --ink:#1f1b2e; --ink2:#55607a; --line:#dde5ef; --grid:#e9eef5;
+  --ipo:#3a5bff; --up:#ffb627; --proj:#a58bff; --ok:#14b89a; --warn:#ff6b57;
+  --sky:#dcecff; --sky2:#f2f8ff; --grass:#bfe6a5; --art:#1f1b2e; --glass:#bfe3ff;
+  --add:#3a5bff; --del:#ff6b57;
+  --disp:"Bricolage Grotesque",system-ui,sans-serif; --sans:"Plus Jakarta Sans",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme=light])){ color-scheme:dark; --bg:#0b1422; --panel:#13202f; --ink:#eef3fb; --ink2:#9fb0c8; --line:#223349; --grid:#1a2a3d;
+    --ipo:#5f7dff; --proj:#9887ef; --ok:#10a88c; --warn:#f2604c; --sky:#132a45; --sky2:#0f1d33; --grass:#3d6b4a; --art:#0a111c; --glass:#5a86b3; --add:#6b86ff; --del:#f2604c; }
+}
+:root[data-theme=dark]{ color-scheme:dark; --bg:#0b1422; --panel:#13202f; --ink:#eef3fb; --ink2:#9fb0c8; --line:#223349; --grid:#1a2a3d;
+  --ipo:#5f7dff; --proj:#9887ef; --ok:#10a88c; --warn:#f2604c; --sky:#132a45; --sky2:#0f1d33; --grass:#3d6b4a; --art:#0a111c; --glass:#5a86b3; --add:#6b86ff; --del:#f2604c; }
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16.5px/1.6 var(--sans)}
+a{color:inherit;text-underline-offset:3px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--ipo);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 0}
+.logo{font:800 22px var(--disp);text-decoration:none;letter-spacing:-.02em}
+.pill{font:600 14px var(--sans);text-decoration:none;padding:8px 14px;border-radius:99px;border:2px solid var(--ink);background:var(--panel);display:inline-flex;gap:6px;align-items:center;min-height:40px;transition:transform .25s}
+.pill:hover{background:var(--up);color:#1f1b2e;transform:translateY(-2px)}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+
+header.hero{padding:28px 0 8px}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+@media (max-width:900px){.hgrid{grid-template-columns:1fr}.hgrid .art{max-width:520px;margin:0 auto}}
+.art svg{width:100%;height:auto;display:block;overflow:visible}
+.tag{font:600 13px var(--mono);color:var(--ink2)}
+h1{font:800 clamp(36px,5vw,60px)/1 var(--disp);letter-spacing:-.035em;margin:8px 0 14px}
+h1 .u{background:linear-gradient(transparent 62%,color-mix(in srgb,var(--up) 70%,transparent) 62%)}
+.lede{font-size:19px;color:var(--ink2);max-width:62ch;margin:0 0 22px}
+.lede b{color:var(--ink)}
+h2{font:800 30px/1.05 var(--disp);letter-spacing:-.02em;margin:0 0 6px}
+h3{font:700 13px var(--mono);color:var(--ink2);margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em}
+section{padding:40px 0 6px}
+.sub{color:var(--ink2);margin:0 0 18px;max-width:72ch}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:8px}
+@media (max-width:760px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kp div{background:var(--panel);border:2px solid var(--ink);border-radius:16px;padding:14px 14px 12px;box-shadow:4px 4px 0 var(--ink)}
+.kp b{display:block;font:800 34px/1 var(--disp);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kp span{font-size:13.5px;color:var(--ink2);line-height:1.3;display:block;margin-top:6px}
+.fresh{font:400 13px var(--mono);color:var(--ink2);margin-top:14px}
+.fresh i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px}
+.card{background:var(--panel);border:2px solid var(--ink);border-radius:20px;padding:20px;box-shadow:6px 6px 0 var(--ink);margin-bottom:22px;position:relative}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media (max-width:900px){.row2{grid-template-columns:1fr}}
+.note{font:400 12.5px var(--mono);color:var(--ink2);margin:10px 0 0}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;align-items:center}
+.seg{font:600 13.5px var(--sans);min-height:36px;padding:0 13px;border-radius:99px;border:2px solid var(--ink);background:var(--panel);transition:background .2s}
+.seg[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.seg:hover:not([aria-pressed=true]){background:color-mix(in srgb,var(--up) 40%,var(--panel))}
+svg text{font-family:var(--mono);font-size:11px;fill:var(--ink2)}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .8s cubic-bezier(.22,1,.36,1),transform .8s cubic-bezier(.22,1,.36,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* hero art: tower + plane holding then landing (12 s loop) */
+.plane{offset-path:path("M330 70 C 400 40, 440 120, 380 150 C 320 180, 250 120, 300 80 C 340 50, 410 90, 360 140 C 320 180, 250 215, 175 250");offset-rotate:auto;animation:fly 12s cubic-bezier(.45,.05,.55,.95) infinite}
+@keyframes fly{0%{offset-distance:0%;opacity:0}4%{opacity:1}88%{offset-distance:100%;opacity:1}94%,100%{offset-distance:100%;opacity:0}}
+.tagq{animation:tagq 12s steps(1) infinite}.tagok{animation:tagok 12s steps(1) infinite}
+@keyframes tagq{0%,87%{opacity:1}88%,100%{opacity:0}}
+@keyframes tagok{0%,87%{opacity:0}88%,100%{opacity:1}}
+.pop{transform-box:fill-box;transform-origin:center;animation:pop 12s cubic-bezier(.3,1.6,.6,1) infinite}
+@keyframes pop{0%,87%{transform:scale(.6)}91%,100%{transform:scale(1)}}
+.blink{animation:blink 1.6s steps(1) infinite}
+@keyframes blink{50%{opacity:.2}}
+.trail{stroke-dasharray:3 7;animation:trail 1.2s linear infinite}
+@keyframes trail{to{stroke-dashoffset:-20}}
+.drift{animation:drift 30s linear infinite alternate}
+@keyframes drift{from{transform:translateX(-30px)}to{transform:translateX(40px)}}
+
+/* flight timeline simulator */
+.sim svg{max-height:320px}
+.stepname{font:800 22px/1.15 var(--disp);margin:0 0 6px}
+.ledger{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.ledger li{border:2px solid var(--line);border-radius:12px;padding:8px 10px;font-size:14.5px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;animation:in .4s cubic-bezier(.3,1.4,.6,1)}
+@keyframes in{from{opacity:0;transform:translateY(-8px)}}
+.ledger li b{font:600 12px var(--mono);border-radius:99px;padding:2px 8px;border:1.5px solid var(--ink)}
+.ledger li.saved b{background:var(--ipo);color:#fff;border-color:var(--ipo)}
+.ledger li.later b{background:var(--proj);color:#1f1b2e;border-color:var(--proj)}
+.ledger li.label b{background:var(--ok);color:#fff;border-color:var(--ok)}
+.ledger li.bad{border-color:var(--warn);border-style:dashed}
+.ledger li.bad b{background:transparent;color:var(--warn);border-color:var(--warn)}
+
+/* hoeffding */
+.hgrid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:900px){.hgrid2{grid-template-columns:1fr}}
+.formula{font:600 20px var(--mono);padding:12px 14px;border:2px dashed var(--line);border-radius:12px;margin:0 0 12px;text-align:center}
+.sl{display:grid;grid-template-columns:150px minmax(0,1fr) 72px;gap:10px;align-items:center;margin:10px 0;font-size:14.5px}
+.sl output{font:600 14px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--ipo)}
+.verdict{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:14px;border:2px solid var(--ink);font-weight:600;transition:background .3s}
+.verdict.split{background:color-mix(in srgb,var(--ok) 22%,var(--panel))}
+.verdict.wait{background:color-mix(in srgb,var(--up) 22%,var(--panel))}
+.verdict .ic{font:800 24px var(--disp)}
+.tree text{font:600 11px var(--mono);fill:var(--ink)}
+.leafpulse{transform-box:fill-box;transform-origin:center;animation:lp 1.6s ease-in-out infinite}
+@keyframes lp{50%{transform:scale(1.08)}}
+.newkids{transition:opacity .5s,transform .5s cubic-bezier(.3,1.5,.6,1);transform-box:fill-box;transform-origin:top center}
+.newkids.off{opacity:0;transform:scale(.6) translateY(-10px)}
+
+/* delayed vs partial */
+.lanes{display:grid;gap:14px}
+.lane{border:2px solid var(--line);border-radius:14px;padding:12px}
+.lane h3{margin-bottom:6px}
+.lane svg{max-height:120px}
+.dot{transition:transform .5s cubic-bezier(.3,1.5,.6,1),opacity .4s}
+
+/* revisions */
+.revs{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px}
+@media (max-width:900px){.revs{grid-template-columns:1fr}}
+.rv{display:grid;grid-template-columns:110px minmax(0,1fr) 120px;gap:10px;align-items:center;width:100%;text-align:left;padding:8px 10px;border-radius:12px;border:2px solid transparent;transition:background .2s,border-color .2s,transform .2s}
+.rv:hover{background:color-mix(in srgb,var(--line) 55%,transparent);transform:translateX(3px)}
+.rv[aria-pressed=true]{border-color:var(--ink);background:var(--panel)}
+.rv .when{font:600 12.5px var(--mono);color:var(--ink2)}
+.rv .what{font-size:14.5px;line-height:1.35}
+.rv .bar{position:relative;height:18px}
+.rv .bar i{position:absolute;top:2px;height:14px;border-radius:3px}
+.rv .bar em{position:absolute;top:0;font:600 11.5px var(--mono);font-style:normal;color:var(--ink)}
+.rv.bot{opacity:.65}
+.day{font:700 13px var(--mono);color:var(--ink2);margin:14px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+.detail{border:2px dashed var(--line);border-radius:14px;padding:16px;position:sticky;top:16px}
+.detail .id{font:600 13px var(--mono);color:var(--ink2)}
+.detail .sum{font:400 13.5px var(--mono);background:color-mix(in srgb,var(--line) 50%,transparent);padding:8px 10px;border-radius:8px;margin:8px 0}
+.detail a{font-weight:600}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;color:var(--ink2);margin:4px 0 6px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
+
+/* river */
+.ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:760px){.ba{grid-template-columns:1fr}}
+.ba .t{font-size:15.5px;border-radius:12px;padding:12px 14px;border:2px solid var(--line)}
+.ba .t del{text-decoration:line-through;text-decoration-color:var(--del);text-decoration-thickness:2px;background:color-mix(in srgb,var(--del) 14%,transparent)}
+.ba .t ins{text-decoration:none;background:color-mix(in srgb,var(--add) 16%,transparent);border-radius:4px;padding:0 2px}
+
+/* limits */
+.limits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.limits{grid-template-columns:1fr}}
+.limits div{border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px}
+.limits b{display:block;font:700 16px var(--disp);margin-bottom:2px}
+.refs{font-size:14px;color:var(--ink2);padding-left:20px}
+.refs li{margin-bottom:6px}
+/* why: three cards + outline */
+.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+@media (max-width:760px){.why{grid-template-columns:1fr}}
+.why button{text-align:left;border:2px solid var(--ink);border-radius:14px;padding:12px 14px;background:var(--panel);transition:transform .25s,box-shadow .25s}
+.why button:hover,.why button[aria-pressed=true]{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
+.why small{display:block;font:600 12px var(--mono);color:var(--ok);text-transform:uppercase;letter-spacing:.04em}
+.why b{font:700 17px/1.25 var(--disp)}
+.why p{margin:6px 0 0;font-size:14px;color:var(--ink2);display:none}
+.why button[aria-pressed=true] p{display:block}
+.outline{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:760px){.outline{grid-template-columns:1fr}}
+.toc{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.toc li{border:2px solid var(--line);border-radius:10px;padding:7px 10px;font:600 14px var(--sans);display:flex;justify-content:space-between;gap:8px}
+.toc li.sub{margin-left:22px;font-weight:500}
+.toc li.mine{border-color:var(--ipo);background:color-mix(in srgb,var(--ipo) 12%,var(--panel));animation:grow2 .6s cubic-bezier(.3,1.4,.6,1) both;animation-delay:calc(var(--k)*120ms)}
+.toc li.mine::after{content:"added";font:600 11px var(--mono);color:var(--ipo)}
+.toc li.edited::after{content:"River entry edited";font:600 11px var(--mono);color:var(--ok)}
+@keyframes grow2{from{opacity:0;transform:translateX(-14px)}}
+/* deck-style lines */
+.dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:center;margin:8px 0}
+.dl .k{font:700 20px var(--disp);color:var(--ok)}
+.dl svg{max-height:96px}
+.mover{transition:transform 1.8s cubic-bezier(.45,.05,.55,.95)}
+/* filters on revisions */
+.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media (max-width:760px){.cats{grid-template-columns:1fr}}
+.cats button{text-align:left;border:2px solid var(--line);border-radius:12px;padding:10px 12px;transition:border-color .2s,background .2s}
+.cats button[aria-pressed=true]{border-color:var(--ink);background:color-mix(in srgb,var(--up) 25%,var(--panel))}
+.cats small{display:block;font:600 12px var(--mono);color:var(--ok)}
+.cats b{font:600 15px var(--sans)}
+.rv.hide{display:none}
+/* questions */
+.qs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.qs{grid-template-columns:1fr}}
+.qs button{text-align:left;border:2px solid var(--ink);border-radius:16px;padding:14px;background:var(--panel);min-height:150px;display:flex;flex-direction:column;gap:10px;transition:transform .25s,box-shadow .25s}
+.qs button:hover,.qs button[aria-pressed=true]{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
+.qs i{font:800 15px var(--disp);font-style:normal;width:34px;height:34px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center}
+.qs b{font:700 19px/1.25 var(--disp)}
+.qs span{font-size:14.5px;color:var(--ink2);display:none}
+.qs button[aria-pressed=true] span{display:block;animation:in .4s}
+footer{padding:40px 0 60px;color:var(--ink2);font-size:14.5px}
+@media (prefers-reduced-motion:reduce){.plane{animation:none;offset-distance:100%}.tagq{animation:none;opacity:0}.tagok{animation:none;opacity:1}.blink,.trail,.drift,.leafpulse,.pop{animation:none}.reveal{opacity:1;transform:none;transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="logo" href="../../">Anand Patel</a>
+    <div class="pills">
+      <a class="pill" href="../../">← back to the town</a>
+      <a class="pill" href="https://en.wikipedia.org/wiki/Data_stream_mining">Read the article ↗</a>
+    </div>
+  </div>
+
+  <header class="hero">
+    <span class="tag">project · Wikipedia · Rutgers Robotics &amp; Society, individual assignment · editing as Anand2520031</span>
+    <div class="hgrid">
+    <div>
+    <h1>Learning <span class="u">before the outcome</span> is known</h1>
+    <p class="lede">A flight reaches its departure time and a model has to say whether it will arrive on time. It must answer now, though nobody will know until the plane lands. I expanded the English Wikipedia article on <b>data stream mining</b> to explain that problem: how a model learns from data that keep arriving, why the answer often comes later, and how to judge a prediction fairly when it does.</p>
+    </div>
+    <div class="art" role="img" aria-label="Illustration: a plane circles above an air-traffic control tower with a yellow question-mark tag, then lands on the runway, and the tag turns into a green check mark.">
+      <svg viewBox="0 0 480 300">
+        <defs><linearGradient id="hsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient></defs>
+        <rect x="0" y="0" width="480" height="300" rx="24" fill="url(#hsky)"/>
+        <g class="drift"><path d="M60 60 q0-16 18-14 q6-14 24-8 q16-7 20 10 q15 1 12 12z" fill="var(--panel)" stroke="var(--art)" stroke-width="2"/></g>
+        <path d="M0 236 L480 236 L480 276 Q480 300 456 300 L24 300 Q0 300 0 276 Z" fill="var(--grass)" stroke="var(--art)" stroke-width="2"/>
+        <path d="M70 262 L330 262" stroke="var(--art)" stroke-width="16" stroke-linecap="round"/>
+        <path d="M84 262 L316 262" stroke="#fff" stroke-width="2" stroke-dasharray="10 10"/>
+        <!-- tower -->
+        <g stroke="var(--art)" stroke-width="2" stroke-linejoin="round">
+          <rect x="380" y="150" width="40" height="90" fill="var(--proj)"/>
+          <rect x="370" y="120" width="60" height="32" rx="4" fill="var(--glass)"/>
+          <path d="M383 120 v32 M400 120 v32 M417 120 v32" stroke-width="1.2" opacity=".6"/>
+          <rect x="364" y="112" width="72" height="10" rx="3" fill="var(--panel)"/>
+          <path d="M400 112 v-22"/>
+        </g>
+        <circle class="blink" cx="400" cy="86" r="5" fill="#ff6b57" stroke="var(--art)" stroke-width="1.6"/>
+        <g fill="#ffd66b"><rect x="390" y="168" width="8" height="8" rx="1"/><rect x="402" y="168" width="8" height="8" rx="1"/><rect x="390" y="196" width="8" height="8" rx="1"/></g>
+        <!-- status tag on the tower: ? until the plane lands, then ✓ -->
+        <g class="pop"><g class="tagq"><rect x="436" y="64" width="30" height="26" rx="9" fill="#ffd23f" stroke="var(--art)" stroke-width="2"/><text x="451" y="83" text-anchor="middle" style="font:800 17px var(--disp);fill:#1f1b2e">?</text></g>
+        <g class="tagok"><rect x="436" y="64" width="30" height="26" rx="9" fill="#39d98a" stroke="var(--art)" stroke-width="2"/><path d="M444 77 l5 5 9-10" fill="none" stroke="#1f1b2e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+        <!-- holding pattern trail -->
+        <path class="trail" d="M330 70 C 400 40, 440 120, 380 150 C 320 180, 250 120, 300 80 C 340 50, 410 90, 360 140 C 320 180, 250 215, 175 250" fill="none" stroke="var(--ink2)" stroke-width="1.5" opacity=".45"/>
+        <g class="plane"><g transform="scale(1.3)"><path d="M-17 0 q0-5 6-5 h20 q8 0 11 5 q-3 5-11 5 h-20 q-6 0-6-5z" fill="#fff" stroke="var(--art)" stroke-width="1.6" stroke-linejoin="round"/><path d="M-2 -4 l-6 -11 h5 l10 11z M-2 4 l-6 11 h5 l10 -11z M-15 -3 l-4 -8 h4 l5 7z" fill="var(--ipo)" stroke="var(--art)" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="-1" r="1.6" fill="var(--art)"/></g></g>
+        <text x="24" y="290" style="font:600 11px var(--mono);fill:var(--ink2)">prediction saved at departure · label arrives at landing</text>
+      </svg>
+    </div>
+    </div>
+    <div class="kp">
+      <div><b data-count="9">9</b><span>revisions I saved to the article</span></div>
+      <div><b data-count="3">3</b><span>subsections in my new "Learning from data streams" section</span></div>
+      <div><b data-count="5">5</b><span>published sources my explanations rest on</span></div>
+      <div><b data-count="2">2</b><span>editing days: 10 Nov and 7 Dec 2026</span></div>
+    </div>
+    <p class="fresh"><i></i>Revision IDs, times and sizes checked against Wikipedia's revision history on 14 Dec 2026. My last revision (1390177532, 7 Dec 2026, 23:46 UTC) was still the current version of the article.</p>
+  </header>
+
+
+  <section class="reveal">
+    <h2>Why I expanded this article</h2>
+    <p class="sub">Tap a card. Then compare the article's outline before my first edit and after my last one.</p>
+    <div class="why">
+      <button type="button" aria-pressed="true"><small>My motivation</small><b>A link to data engineering</b><p>I work on pipelines where data keeps arriving. I wanted clearer explanations of how learning and evaluation work on streams than the article's software listings could give a reader.</p></button>
+      <button type="button" aria-pressed="false"><small>Starting point</small><b>Key ideas already in the lead</b><p>The lead already mentioned incremental learning, delayed labels and concept drift. The body didn't explain what they mean or how they relate.</p></button>
+      <button type="button" aria-pressed="false"><small>My addition</small><b>Learning, labels, evaluation</b><p>One line of reasoning: a model needs a way to update, its updates depend on when labels arrive, and a fair evaluation has to respect that timing.</p></button>
+    </div>
+    <div class="card">
+      <div class="ctl" role="group" aria-label="Article version"><button class="seg" type="button" id="vb" aria-pressed="false">Before · rev 1360645818</button><button class="seg" type="button" id="va" aria-pressed="true">After · rev 1390177532</button></div>
+      <div class="outline"><ul class="toc" id="toc"></ul>
+        <div><h3>What the outline shows</h3><p style="margin:0" id="tocnote"></p><p class="note">Section names read from both revisions through the Wikipedia API.</p></div></div>
+    </div>
+  </section>
+  <section class="reveal">
+    <h2>The flight that hasn't landed</h2>
+    <p class="sub">The heart of what I added is a timing problem from Grzenda, Gomes and Bifet (2020). Step through one flight and watch what gets recorded, and when. This is an illustration of the idea in the article, with no real flight data.</p>
+    <div class="card sim">
+      <div class="ctl" role="group" aria-label="Flight steps" id="steps"></div>
+      <div class="row2">
+        <div>
+          <svg viewBox="0 0 520 220" id="simsvg" role="img" aria-label="Timeline from departure to arrival for one flight."></svg>
+        </div>
+        <div aria-live="polite">
+          <p class="stepname" id="sname"></p>
+          <p id="stext" style="margin:0"></p>
+          <ul class="ledger" id="ledger"></ul>
+        </div>
+      </div>
+      <div class="ctl" style="margin:14px 0 0">
+        <span style="font:700 14px var(--disp);margin-right:4px">While waiting:</span>
+        <button class="seg" type="button" id="cre" aria-pressed="false">Continuous re-evaluation</button>
+        <button class="seg" type="button" id="cheat" aria-pressed="false">Ask again after landing (the unfair way)</button>
+      </div>
+      <p class="note">In the article: "the initial prediction for an observation is recorded as soon as the observation is received, and evaluated as soon as the label becomes available." Example from Grzenda et al. (2020); it is not evidence that any airline uses this procedure.</p>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <h2>A Hoeffding tree waits for enough evidence</h2>
+    <p class="sub">To make "learning as data arrive" concrete, I explained the Hoeffding tree behind the VFDT system (Domingos &amp; Hulten, 2000). A leaf keeps counts as labelled examples reach it. It only turns into a new test when the best split beats the runner-up by more than a threshold ε, and that threshold shrinks as more examples arrive. Drag the sliders.</p>
+    <div class="card">
+      <div class="hgrid2">
+        <div>
+          <p class="formula">ε = √( R² · ln(1/δ) / 2n )</p>
+          <div class="sl"><label for="n">n: examples at the leaf</label><input type="range" id="n" min="1" max="4" step="0.01" value="1.7"><output id="nv"></output></div>
+          <div class="sl"><label for="gap">Lead of best split</label><input type="range" id="gap" min="0.005" max="0.3" step="0.005" value="0.08"><output id="gv"></output></div>
+          <div class="sl"><label for="d">δ: error probability</label><input type="range" id="d" min="0" max="3" step="1" value="2"><output id="dv"></output></div>
+          <p class="note" style="margin-top:2px">R = 1 here (information gain with two classes). The lead is a number you set to explore the rule, not a measurement.</p>
+          <div class="verdict" id="verdict" aria-live="polite"><span class="ic" id="vic"></span><span id="vtxt"></span></div>
+        </div>
+        <div>
+          <svg viewBox="0 0 320 250" class="tree" id="tree" role="img" aria-label="A small decision tree. One leaf collects examples and splits into two new leaves when the evidence is enough."></svg>
+          <svg viewBox="0 0 320 120" id="epsplot" role="img" aria-label="Line chart: the threshold epsilon falls as n grows."></svg>
+        </div>
+      </div>
+      <p class="note">The confidence is about choosing the split at that leaf, not the tree's overall accuracy. The original analysis assumes a stationary distribution, so the basic method doesn't handle concept drift by itself (Domingos &amp; Hulten, 2000).</p>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <h2>A late label is not a missing label</h2>
+    <p class="sub">The interval between seeing an observation and receiving its label is called verification latency. A <b>delayed</b> label arrives later. In a <b>partially labelled</b> stream, some observations never get one. One stream can have both (Gomes et al., 2023). The unrecorded flight below is hypothetical, as in my write-up.</p>
+    <div class="card">
+      <div class="ctl"><button class="seg" type="button" id="play">▶ Play</button></div>
+      <div class="dl"><span class="k">Delayed</span><svg viewBox="0 0 560 90" id="dDel"></svg></div>
+      <div class="dl"><span class="k">Partial</span><svg viewBox="0 0 560 90" id="dPar"></svg></div>
+      <p style="text-align:center;font:700 17px var(--disp);margin:6px 0 0">One stream can have both.</p>
+      <p class="note" id="laneNote">Supervised methods learn from the labelled observations available; semi-supervised methods also use unlabelled ones; active learning asks a labelling source for selected labels. None of them guarantees success.</p>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <h2>Nine saves, checked one by one</h2>
+    <p class="sub">Every revision my account saved to the article, straight from Wikipedia's history. Pick one to see its edit summary and open the diff. Nine is a count of saves, not of separate contributions: some are whole subsections, others a single link.</p>
+    <div class="legend"><span><i style="background:var(--add)"></i>bytes added</span><span><i style="background:var(--del)"></i>bytes removed</span><span><i style="background:var(--line)"></i>automated maintenance by bots (not mine)</span></div>
+    <div class="cats" role="group" aria-label="Filter revisions by kind">
+      <button type="button" data-c="river" aria-pressed="false"><small>River entry</small><b>Neutral wording, journal citation</b></button>
+      <button type="button" data-c="cite" aria-pressed="false"><small>Explanations &amp; citations</small><b>New sections, repaired references</b></button>
+      <button type="button" data-c="nav" aria-pressed="false"><small>Navigation</small><b>Headings and learning links</b></button>
+    </div>
+    <div class="card">
+      <div class="revs">
+        <div id="revlist" role="group" aria-label="Revisions"></div>
+        <div><div class="detail" id="revdetail" aria-live="polite"></div></div>
+      </div>
+      <p class="note">Bytes are wikitext, including markup and references, so they are not a word count. Sizes and times from the Wikipedia API (UTC).</p>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <h2>Part of the work was subtraction</h2>
+    <p class="sub">The software entry for River described the project by its ambitions and cited its own GitHub page. I kept the facts, removed the promotional sentence, and pointed the citation at the River paper in the Journal of Machine Learning Research (Montiel et al., 2021). A software paper is a fair source for what a library is and where it came from. It isn't independent evidence that River is the best choice.</p>
+    <div class="card">
+      <div class="ba">
+        <div><h3>Before · revision 1360645818</h3><div class="t">River is a Python library for online machine learning. It is the result of a merger between creme and scikit-multiflow. <del>River's ambition is to be the go-to library for doing machine learning on streaming data.</del> <del>[cite: GitHub page, online-ml/river]</del></div></div>
+        <div><h3>After · revision 1384787253</h3><div class="t">River is a Python library for online machine learning. It is the result of a merger between creme and scikit-multiflow. <ins>[cite: Montiel et al. (2021), River: machine learning for streaming data in Python, JMLR 22(110)]</ins></div></div>
+      </div>
+      <p class="note"><a href="https://en.wikipedia.org/w/index.php?title=Data_stream_mining&amp;diff=1384787253&amp;oldid=1360645818">See this change on Wikipedia ↗</a></p>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <h2>What I'm careful not to claim</h2>
+    <p class="sub">An encyclopedia entry has to stand on its sources, so this page does too.</p>
+    <div class="limits">
+      <div><b>I didn't create the article.</b>I expanded an existing one. Its lead already mentioned incremental learning, delayed labels and concept drift; I explained them in the body.</div>
+      <div><b>The findings aren't mine.</b>They belong to the cited researchers. My part was editorial: explaining them for a general reader, ordering them, and tying each one to a source.</div>
+      <div><b>No readership claims.</b>Page views aren't unique people, don't show that anyone learned anything, and the counts I looked at ended before my 7 December subsections were published. I don't credit any of them to my edits.</div>
+      <div><b>Bots aren't reviewers.</b>Citation bot (27 Nov) and PrimeBOT (5 Dec) tidied citations after my edits. That's maintenance, not expert approval.</div>
+      <div><b>Unfinished work isn't counted.</b>I prepared "See also" links from the Incremental learning and Online machine learning articles, but they weren't visible on the pages I checked, so they're not counted here.</div>
+      <div><b>A snapshot, not forever.</b>Anyone can edit the article after me. Revision 1390177532 is the version this page describes.</div>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <h2>Reliability and public knowledge</h2>
+    <p class="sub">My own analysis for the Robotics &amp; Society course; the stream-learning papers don't test claims about robots or society. Robots and other autonomous systems often have to act before they find out whether they were right. Three questions follow. Tap one.</p>
+    <div class="qs">
+      <button type="button" aria-pressed="false"><i>1</i><b>What did the model know then?</b><span>A performance figure depends on what information was available when each prediction was made. Predictions saved at the time answer a different question from ones asked after the model learned more, and readers should be told which.</span></button>
+      <button type="button" aria-pressed="false"><i>2</i><b>Which predictions have been checked?</b><span>When feedback is late or missing, some recent decisions haven't been verified yet. That limits what can be learned and claimed at that moment.</span></button>
+      <button type="button" aria-pressed="false"><i>3</i><b>Can readers verify the source?</b><span>An encyclopedia entry turns research into explanations a non-specialist can follow and check. Choosing sources, keeping language neutral and leaving a visible version history are part of that job.</span></button>
+    </div>
+  </section>
+
+  <footer>
+    <h3>Sources</h3>
+    <ol class="refs">
+      <li>Domingos, P., &amp; Hulten, G. (2000). Mining high-speed data streams. <i>Proc. 6th ACM SIGKDD</i>, 71–80. <a href="https://doi.org/10.1145/347090.347107">doi:10.1145/347090.347107</a></li>
+      <li>Gomes, H. M., Grzenda, M., Mello, R., Read, J., Le Nguyen, M. H., &amp; Bifet, A. (2023). A survey on semi-supervised learning for delayed partially labelled data streams. <i>ACM Computing Surveys</i>, 55(4). <a href="https://doi.org/10.1145/3523055">doi:10.1145/3523055</a></li>
+      <li>Gomes, H. M., Read, J., Bifet, A., Barddal, J. P., &amp; Gama, J. (2019). Machine learning for streaming data: state of the art, challenges, and opportunities. <i>SIGKDD Explorations</i>, 21(2), 6–22. <a href="https://doi.org/10.1145/3373464.3373470">doi:10.1145/3373464.3373470</a></li>
+      <li>Grzenda, M., Gomes, H. M., &amp; Bifet, A. (2020). Delayed labelling evaluation for data streams. <i>Data Mining and Knowledge Discovery</i>, 34(5), 1237–1266. <a href="https://doi.org/10.1007/s10618-019-00654-y">doi:10.1007/s10618-019-00654-y</a></li>
+      <li>Montiel, J., et al. (2021). River: machine learning for streaming data in Python. <i>JMLR</i>, 22(110), 1–8. <a href="https://www.jmlr.org/papers/v22/20-1380.html">jmlr.org</a></li>
+    </ol>
+    <p><a href="https://en.wikipedia.org/wiki/Data_stream_mining">Data stream mining on Wikipedia</a> · <a href="https://en.wikipedia.org/w/index.php?title=Data_stream_mining&amp;action=history">Revision history</a> · <a href="https://en.wikipedia.org/w/index.php?title=Data_stream_mining&amp;diff=1390177532&amp;oldid=1360645818">All changes since my starting version (every editor)</a> · <a href="../../">Back to the town</a></p>
+  </footer>
+</div>
+<script>
+const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
+const reduce=false;
+/* ---------- reveal on scroll ---------- */
+{const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{rootMargin:'0px 0px -8% 0px'});
+ document.querySelectorAll('.reveal').forEach(e=>io.observe(e));}
+/* ---------- KPI count-up ---------- */
+document.querySelectorAll('[data-count]').forEach(b=>{const N=+b.dataset.count,t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/900);b.textContent=Math.round(N*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f);};requestAnimationFrame(f);});
+
+/* ---------- flight timeline ---------- */
+{const S=[
+ {n:'1 · Departure',t:'Flight details are known now. The model predicts "on time?" and that prediction is saved with its timestamp.',x:60},
+ {n:'2 · In the air',t:'Waiting. This gap between the observation and its label is the verification latency. The saved prediction is not scored yet.',x:210},
+ {n:'3 · Other flights land',t:'Their labels arrive, so the model can learn from them and update, while our flight is still in the air.',x:330},
+ {n:'4 · Arrival',t:'The label for our flight finally arrives. Now the prediction saved at departure is scored.',x:460}];
+ let cur=0, cre=false, cheat=false;
+ const svg=$('simsvg');
+ const draw=()=>{
+  const px=S[cur].x;
+  let h=`<rect x="10" y="10" width="500" height="200" rx="16" fill="var(--sky2)"/>
+   <path d="M60 170 H460" stroke="var(--ink2)" stroke-width="2" stroke-dasharray="6 6"/>
+   <circle cx="60" cy="170" r="10" fill="var(--ipo)" stroke="var(--ink)" stroke-width="2"/><text x="60" y="160" text-anchor="middle" dy="-22"></text>
+   <circle cx="460" cy="170" r="10" fill="${cur>=3?'var(--ok)':'var(--panel)'}" stroke="var(--ink)" stroke-width="2"/><text x="460" y="200" text-anchor="middle">arrival</text><text x="60" y="160" text-anchor="middle" style="display:none"></text>
+   <text x="260" y="156" text-anchor="middle">verification latency</text>`;
+  // other flights landing (step 3+)
+  [270,310,350].forEach((x,i)=>{ const on=cur>=2; h+=`<g style="transition:opacity .4s;opacity:${on?1:.18}"><rect x="${x-7}" y="163" width="14" height="14" rx="3" fill="var(--proj)" stroke="var(--ink)" stroke-width="1.5"/>${on?`<path d="M${x-3} 170 l2.5 2.5 5-6" fill="none" stroke="#1f1b2e" stroke-width="2" stroke-linecap="round"/>`:''}</g>`; });
+  // the plane on an arc
+  const ax=px, ay=cur==0?142:cur==3?150:70+Math.abs(px-260)/6;
+  h+=`<path d="M60 160 Q260 10 460 160" fill="none" stroke="var(--ink2)" stroke-width="1.2" stroke-dasharray="3 6" opacity=".6"/>
+   <g style="transition:transform .7s cubic-bezier(.22,1,.36,1);transform:translate(${ax}px,${ay}px)"><g transform="rotate(${cur==3?12:cur==0?-14:0}) scale(1.25)"><path d="M-17 0 q0-5 6-5 h20 q8 0 11 5 q-3 5-11 5 h-20 q-6 0-6-5z" fill="#fff" stroke="var(--ink)" stroke-width="1.6"/><path d="M-2 -4 l-6 -11 h5 l10 11z M-2 4 l-6 11 h5 l10 -11z" fill="var(--ipo)" stroke="var(--ink)" stroke-width="1.4"/></g>
+   <g transform="translate(18 -30)"><rect width="24" height="20" rx="7" fill="${cur==3?'#39d98a':'#ffd23f'}" stroke="var(--ink)" stroke-width="1.6"/><text x="12" y="15" text-anchor="middle" style="font:800 13px var(--disp);fill:#1f1b2e">${cur==3?'✓':'?'}</text></g></g>`;
+  // saved prediction marker + re-evaluation markers
+  h+=`<g><rect x="36" y="186" width="48" height="20" rx="6" fill="var(--ipo)"/><text x="60" y="200" text-anchor="middle" style="fill:#fff;font-weight:600">saved</text></g>`;
+  if(cre&&cur>=1) [170,240,cur>=2?400:null].filter(Boolean).forEach(x=>h+=`<g style="animation:in .4s"><rect x="${x-20}" y="186" width="40" height="20" rx="6" fill="var(--proj)"/><text x="${x}" y="200" text-anchor="middle" style="fill:#1f1b2e;font-weight:600">again</text></g>`);
+  svg.innerHTML=h;
+  $('sname').textContent=S[cur].n; $('stext').textContent=S[cur].t;
+  let L=`<li class="saved"><b>saved</b><span>Prediction made at departure, with what the model knew then.</span></li>`;
+  if(cre&&cur>=1) L+=`<li class="later"><b>again</b><span>Continuous re-evaluation: extra predictions for the same flight while waiting. Later ones aren't guaranteed to be better.</span></li>`;
+  if(cur>=2) L+=`<li class="later"><b>update</b><span>Other flights' labels arrive; the model may learn from them.</span></li>`;
+  if(cur>=3){ L+=`<li class="label"><b>label</b><span>Arrival status known. Score the saved prediction${cre?', and the later ones, to see how the answer changed while waiting':''}.</span></li>`;
+    if(cheat) L+=`<li class="bad"><b>unfair</b><span>Asking the updated model now and scoring it as if it answered at departure credits it with information it didn't have then.</span></li>`; }
+  $('ledger').innerHTML=L;
+  document.querySelectorAll('#steps .seg').forEach((b,i)=>b.setAttribute('aria-pressed',i==cur));
+ };
+ $('steps').innerHTML=S.map((s,i)=>`<button class="seg" type="button">${s.n}</button>`).join('')+`<button class="seg" type="button" id="nextb">Next →</button>`;
+ $('steps').querySelectorAll('.seg').forEach((b,i)=>b.onclick=()=>{ cur=i<4?i:(cur+1)%4; draw(); });
+ $('cre').onclick=e=>{cre=!cre;e.currentTarget.setAttribute('aria-pressed',cre);draw();};
+ $('cheat').onclick=e=>{cheat=!cheat;e.currentTarget.setAttribute('aria-pressed',cheat);if(cheat&&cur<3)cur=3;draw();};
+ draw();
+}
+
+/* ---------- Hoeffding playground ---------- */
+{const DS=[0.1,0.05,0.01,0.001];
+ const nOf=v=>Math.round(Math.pow(10,v));
+ const eps=(n,d)=>Math.sqrt(Math.log(1/d)/(2*n)); // R = 1
+ const tree=$('tree');
+ let wasSplit=null;
+ const draw=()=>{
+  const n=nOf(+$('n').value), d=DS[+$('d').value], gap=+$('gap').value, e=eps(n,d), split=gap>e;
+  $('nv').textContent=n.toLocaleString(); $('gv').textContent=gap.toFixed(3); $('dv').textContent=d;
+  const v=$('verdict'); v.className='verdict '+(split?'split':'wait');
+  $('vic').textContent=split?'✓':'…';
+  $('vtxt').innerHTML=split?`Lead ${gap.toFixed(3)} &gt; ε ${e.toFixed(3)}: <b>split the leaf</b>.`:`Lead ${gap.toFixed(3)} ≤ ε ${e.toFixed(3)}: <b>keep waiting</b> for more examples.`;
+  if(split!==wasSplit){ wasSplit=split;
+   tree.innerHTML=`<g stroke="var(--ink)" stroke-width="2"><path d="M160 40 L90 110 M160 40 L230 110"/>${'<path class="newkids'+(split?'':' off')+'" d="M230 130 L190 196 M230 130 L270 196"/>'}</g>
+    <rect x="115" y="20" width="90" height="30" rx="8" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><text x="160" y="40" text-anchor="middle">test: delay?</text>
+    <rect x="55" y="104" width="70" height="28" rx="8" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><text x="90" y="122" text-anchor="middle">leaf</text>
+    <g class="${split?'':'leafpulse'}"><rect x="186" y="104" width="88" height="30" rx="8" fill="${split?'var(--panel)':'color-mix(in srgb,var(--up) 45%,var(--panel))'}" stroke="var(--ink)" stroke-width="2"/><text x="230" y="123" text-anchor="middle">${split?'new test':'counting…'}</text></g>
+    <g class="newkids${split?'':' off'}"><rect x="160" y="190" width="60" height="26" rx="8" fill="color-mix(in srgb,var(--ok) 30%,var(--panel))" stroke="var(--ink)" stroke-width="2"/><text x="190" y="207" text-anchor="middle">leaf</text>
+    <rect x="240" y="190" width="60" height="26" rx="8" fill="color-mix(in srgb,var(--ok) 30%,var(--panel))" stroke="var(--ink)" stroke-width="2"/><text x="270" y="207" text-anchor="middle">leaf</text></g>
+    <text x="160" y="244" text-anchor="middle">illustrative two-way split</text>`; }
+  else tree.querySelector('text[x="230"]').textContent=split?'new test':'counting…';
+  // epsilon vs n plot
+  const W=300,H=90,x0=10,y0=10, xs=v=>x0+(v-1)/3*W, ys=y=>y0+H-Math.min(1,y/0.6)*H;
+  let p=''; for(let v=1;v<=4.001;v+=0.05) p+=(p?'L':'M')+xs(v).toFixed(1)+' '+ys(eps(nOf(v),d)).toFixed(1);
+  const cv=+$('n').value;
+  $('epsplot').innerHTML=`<path d="M${x0} ${y0+H} H${x0+W}" stroke="var(--line)"/><path d="${p}" fill="none" stroke="var(--ipo)" stroke-width="2.5"/>
+   <path d="M${x0} ${ys(gap)} H${x0+W}" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${x0+W}" y="${ys(gap)-5}" text-anchor="end" style="fill:var(--warn)">your lead</text>
+   <circle cx="${xs(cv)}" cy="${ys(e)}" r="6" fill="var(--ipo)" stroke="var(--panel)" stroke-width="2"/>
+   <text x="${x0}" y="${y0+H+16}">n = 10</text><text x="${x0+W}" y="${y0+H+16}" text-anchor="end">n = 10,000</text><text x="${x0+4}" y="${y0+8}">ε falls as n grows</text>`;
+ };
+ ['n','gap','d'].forEach(id=>$(id).addEventListener('input',draw)); draw();
+}
+
+/* ---------- delayed vs partial (deck style) ---------- */
+{const line=(dash,endFill,l1,l2,mid)=>`<text x="280" y="16" text-anchor="middle" style="font-style:italic">${mid}</text>
+   <path d="M40 40 H510" stroke="var(--ink)" stroke-width="2" ${dash?'stroke-dasharray="6 6"':''}/>${dash?'':'<path d="M500 34 l10 6 -10 6" fill="none" stroke="var(--ink)" stroke-width="2"/>'}
+   <circle cx="40" cy="40" r="8" fill="var(--ink)"/><circle cx="520" cy="40" r="8" fill="${endFill}" stroke="var(--ink)" stroke-width="2"/>
+   <text x="40" y="72" text-anchor="middle" style="font:500 14px var(--sans);fill:var(--ink)">${l1}</text><text x="520" y="72" text-anchor="end" style="font:500 14px var(--sans);fill:var(--ink)">${l2}</text>`;
+ const tok=(id,c)=>`<g class="mover" id="${id}"><rect x="30" y="30" width="20" height="20" rx="5" fill="${c}" stroke="var(--ink)" stroke-width="1.5"/></g>`;
+ $('dDel').innerHTML=line(false,'var(--ink)','Departure','Arrival: label','verification latency')+tok('tD','var(--ok)');
+ $('dPar').innerHTML=line(true,'var(--panel)','Observation','No label','hypothetical unrecorded flight')+tok('tP','var(--warn)');
+ const run=()=>{ const a=$('tD'),b=$('tP'); [a,b].forEach(e=>{e.style.transition='none';e.style.transform='none';e.style.opacity=1;});
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{ a.style.transition=''; b.style.transition='transform 1.8s cubic-bezier(.45,.05,.55,.95), opacity .6s 1.6s';
+     a.style.transform='translateX(480px)'; b.style.transform='translateX(480px)'; b.style.opacity=.15; })); };
+ $('play').onclick=run;
+ new IntersectionObserver((es,o)=>{ if(es[0].isIntersecting){ setTimeout(run,400); o.disconnect(); } }).observe($('dDel'));
+}
+
+/* ---------- why cards + outline ---------- */
+{document.querySelectorAll('.why button').forEach(b=>b.onclick=()=>document.querySelectorAll('.why button').forEach(x=>x.setAttribute('aria-pressed',x===b)));
+ const B=['(lead)','Software for data stream mining','Events','See also','Books','References'];
+ const A=[['(lead)'],['Learning from data streams','mine'],['Learning methods','mine sub'],['Delayed and partial labels','mine sub'],['Evaluation','mine sub'],['Software for data stream mining','edited'],['Events'],['See also'],['Books'],['References']];
+ const show=after=>{ $('va').setAttribute('aria-pressed',after); $('vb').setAttribute('aria-pressed',!after); let k=0;
+  $('toc').innerHTML=after?A.map(([t,c])=>`<li class="${c||''}" style="--k:${c&&c.includes('mine')?k++:0}">${t}</li>`).join(''):B.map(t=>`<li>${t}</li>`).join('');
+  $('tocnote').textContent=after?'My "Learning from data streams" section sits before the software list, with three subsections that build one argument. In the software list I edited the River entry.':'Before my first edit the body went straight from the lead to a list of software. The ideas the lead mentioned had no section of their own.'; };
+ $('va').onclick=()=>show(true); $('vb').onclick=()=>show(false); show(false);
+ new IntersectionObserver((es,o)=>{ if(es[0].isIntersecting){ setTimeout(()=>show(true),700); o.disconnect(); } },{threshold:.5}).observe($('toc'));
+}
+/* ---------- question cards ---------- */
+document.querySelectorAll('.qs button').forEach(b=>b.onclick=()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true'));
+/* ---------- revisions ---------- */
+{const W='https://en.wikipedia.org/w/index.php?title=Data_stream_mining&';
+ const R=[
+  {day:'10 November 2026'},
+  {id:1384787253,c:'river',p:1360645818,t:'02:29',d:348,what:'Neutralised the River entry; changed its reference to the JMLR paper',sum:'Removed promotional wording from the River entry and replaced the GitHub footnote with the JMLR paper.'},
+  {id:1384819471,c:'cite',p:1384787253,t:'05:07',d:2212,what:'Added the learning-methods explanation and Hoeffding tree example',sum:'Added a learning methods section covering incremental learning and Hoeffding trees'},
+  {id:1384819882,c:'cite',p:1384819471,t:'05:10',d:53,what:'Repaired the broken Gomes citation',sum:'Remove broken duplicate Gomes reference'},
+  {day:'Between my edits'},
+  {id:1388240042,p:1384819882,t:'27 Nov 06:04',d:-25,bot:'Citation bot',what:'Citation fields and parameters adjusted',sum:'Add: authors 1-1. Removed parameters. Some additions/deletions were parameter name changes.'},
+  {id:1389675826,p:1388240042,t:'5 Dec 01:31',d:-1,bot:'PrimeBOT',what:'Reference spacing in the software section',sum:'/* Software for data stream mining */ Task 51: MOS:REFSPACE fixes'},
+  {day:'7 December 2026'},
+  {id:1390175897,c:'cite',p:1389996117,t:'23:33',d:2932,what:'Added the delayed-label and evaluation subsections',sum:'added two new subsections'},
+  {id:1390176181,c:'nav',p:1390175897,t:'23:36',d:4,what:'Adjusted heading levels',sum:'Minor edits to headings'},
+  {id:1390176883,c:'nav',p:1390176181,t:'23:41',d:4,what:'Linked supervised learning',sum:'Linked Supervised learning page'},
+  {id:1390176988,c:'nav',p:1390176883,t:'23:42',d:4,what:'Linked semi-supervised learning',sum:'Linked Semi-Supervised learning page'},
+  {id:1390177183,c:'nav',p:1390176988,t:'23:43',d:37,what:'Linked active learning',sum:'Linked Active learning page'},
+  {id:1390177532,c:'nav',p:1390177183,t:'23:46',d:-8,what:'Removed two broken links (rotating hyperplane, random radius based functions), keeping the text',sum:'Removed broken internal links for rotating hyperplane and random radius based functions; retained the text.'}];
+ const max=2932, BW=120, z=12, sc=d=>Math.max(2,Math.sqrt(Math.abs(d)/max)*(BW-z-36));
+ $('revlist').innerHTML=R.map((r,i)=>r.day?`<p class="day">${r.day}</p>`:
+  `<button type="button" class="rv${r.bot?' bot':''}" data-i="${i}" data-c="${r.c||'bot'}" aria-pressed="false"><span class="when">${r.t}${r.bot?'':' UTC'}</span><span class="what">${r.bot?`<i style="font-style:normal;color:var(--ink2)">${r.bot}:</i> `:''}${r.what}</span>
+   <span class="bar"><i style="left:${r.d<0?z-sc(r.d):z}px;width:${sc(r.d)}px;background:${r.bot?'var(--line)':r.d<0?'var(--del)':'var(--add)'}"></i><em style="left:${(r.d<0?z:z+sc(r.d))+4}px">${r.d>0?'+':''}${r.d.toLocaleString()}</em></span></button>`).join('');
+ const show=i=>{ const r=R[i]; document.querySelectorAll('.rv').forEach(b=>b.setAttribute('aria-pressed',b.dataset.i==i));
+  $('revdetail').innerHTML=`<span class="id">revision ${r.id}${r.bot?' · '+r.bot:' · Anand2520031'}</span><h3 style="margin-top:8px">${r.bot?'Automated maintenance':'What changed'}</h3><p style="margin:0">${r.what}.</p>
+   <h3 style="margin-top:12px">Edit summary on Wikipedia</h3><div class="sum">${r.sum}</div>
+   <p style="margin:0">${r.d>0?'+':''}${r.d.toLocaleString()} bytes of wikitext. <a href="${W}diff=${r.id}&oldid=${r.p}">Open the diff ↗</a></p>
+   ${r.bot?'<p class="note">Not my edit. Shown because it touched text around mine; it is maintenance, not review.</p>':''}`; };
+ document.querySelectorAll('.rv').forEach(b=>b.onclick=()=>show(+b.dataset.i));
+ show(8);
+ document.querySelectorAll('.cats button').forEach(b=>b.onclick=()=>{ const on=b.getAttribute('aria-pressed')!=='true'; document.querySelectorAll('.cats button').forEach(x=>x.setAttribute('aria-pressed',x===b&&on));
+  document.querySelectorAll('.rv').forEach(v=>v.classList.toggle('hide',on&&v.dataset.c!==b.dataset.c)); document.querySelectorAll('.day').forEach(d=>d.style.display=on?'none':''); const first=document.querySelector('.rv:not(.hide)'); if(first) show(+first.dataset.i); });
+}
+</script>
+</body>
+</html>
