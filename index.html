@@ -94,9 +94,9 @@ button:focus-visible,a:focus-visible,.bld:focus-visible{outline:3px solid var(--
 
 .pipe{fill:none;stroke-linecap:round;stroke-linejoin:round;transition:opacity .35s}
 .pipe.dim{opacity:.15}
-.cloud{animation:drift 60s linear infinite}
-.cloud.c2{animation-duration:85s;animation-delay:-30s}
-@keyframes drift{from{transform:translateX(-200px)}to{transform:translateX(1300px)}}
+.cloud{animation:drift 55s linear infinite;will-change:transform}
+.cloud.c2{animation-duration:78s;animation-delay:-34s}
+@keyframes drift{from{transform:translateX(-220px)}to{transform:translateX(1560px)}}
 .ring{transform-box:fill-box;transform-origin:center;animation:ring 2.4s ease-out infinite;fill:none;stroke-width:2}
 .ring.r2{animation-delay:1.2s}
 @keyframes ring{from{transform:scale(.3);opacity:1}to{transform:scale(1.8);opacity:0}}
@@ -237,7 +237,7 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
 .ill .float{will-change:transform}
 @media (prefers-reduced-motion:reduce){ .cloud,.float,.armj,.vane,.catw,.catf,.catb,.wkplane,.wkq,.wkok,#city .steam circle{animation:none!important} .wkok{opacity:0} html{scroll-behavior:auto} }
 .clone *{animation:none!important;transition:none!important}.town .orb svg{min-width:0!important;width:100%!important;height:100%!important;display:block}.clone .sun,.clone .moon{display:none}
-@media (pointer:coarse), (max-width:900px){ #city .cloud,#city .armj,#city .vane,#city .ring,#city .catw,#city .catf,#city .catb,#city .steam circle{animation:none} #city .ring{opacity:0} }
+@media (pointer:coarse), (max-width:900px){ #city .armj,#city .vane,#city .ring,#city .catw,#city .catf,#city .catb,#city .steam circle{animation:none} #city .ring{opacity:0} }
 </style>
 </head>
 <body>
@@ -252,7 +252,7 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
       <h1>I build the <span class="u">plumbing</span> behind the dashboards.</h1>
       <div>
         <p>I'm a data engineer at <b>Rutgers Institutional Planning &amp; Operations</b> and an M.S. Computer Science student at Rutgers.</p>
-        <p>Below is my work as a small town. Every building is a job or project. The pipes carry each job's data into a lakehouse in the middle, which feeds two things: the Power BI billboard out front, and an ML pipe to the projects next door. <b>Click a building to open its report.</b></p>
+        <p>Below is my work as a small town. Every building is a job or project. The pipes carry each job's data into a lakehouse in the middle, which feeds the Power BI billboard out front. The projects around it are pipelines and models I built myself or with classmates. <b>Click a building to open its report.</b></p>
       </div>
     </div>
     <div class="stage" id="town">
@@ -333,9 +333,9 @@ const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec
 const fm=s=>{const m=mi(s);return MN[m%12]+' '+Math.floor(m/12)};
 
 /* =============== data =============== */
-const SKN={sql:'SQL',py:'Python',pbi:'Power BI',etl:'ETL & integration',dq:'Data quality',rt:'Real-time',ml:'ML & NLP',req:'Requirements',app:'Apps',wri:'Technical writing'};
+const SKN={sql:'SQL',py:'Python',etl:'Pipelines & ETL',dbt:'dbt & DuckDB',dq:'Data quality & tests',ci:'GitHub Actions',rt:'Streaming',pbi:'Power BI',ml:'ML & NLP',req:'Stakeholders',app:'Web apps',wri:'Technical writing'};
 const IT={
- ipo:{k:'job',n:'Data Engineer',org:'Rutgers Institutional Planning & Operations',sh:'Rutgers IP&O',s:'2026-04',e:null,c:'--ipo',sk:['sql','py','pbi','etl','dq','req'],
+ ipo:{k:'job',n:'Data Engineer',org:'Rutgers Institutional Planning & Operations',sh:'Rutgers IP&O',s:'2026-04',e:null,c:'--ipo',sk:['sql','py','pbi','etl','dq','req','wri'],
    p:['I work with utility managers and engineering stakeholders to document how project and infrastructure data moves, then build the SQL data models and integration workflows that consolidate it across enterprise systems, so the reports agree with each other.'],
    dash:'ipo'},
  cbim:{k:'job',n:'Research Assistant',org:'Computational Biomedicine Imaging & Modeling lab, Rutgers',sh:'CBIM lab',s:'2025-08',e:'2026-03',c:'--cbim',sk:['etl','rt'],
@@ -347,21 +347,21 @@ const IT={
  up:{k:'job',n:'Data Analyst Intern',org:'Upstackers Technologies',sh:'Upstackers',s:'2024-06',e:'2024-07',c:'--up',sk:['sql','dq'],
    p:['I reconciled Odoo ERP data across 8–10 tables so finance, operations and inventory reports stopped disagreeing, using SQL queries and Excel validation checks. The demo below this town is a tiny version of that job.'],
    dash:'up'},
- senti:{k:'proj',n:'Live review sentiment',org:'Rutgers project with Anish Shirodkar and Santanu Agarwal',sh:'Sentiment stand',w:'Rutgers',c:'--proj',sk:['py','ml','rt','etl','dq'],url:'https://github.com/anand25116/Real_time_analysis_and_Sentiment_detection',page:'projects/review-stream/',
+ senti:{k:'proj',n:'Live review sentiment',org:'Rutgers project with Anish Shirodkar and Santanu Agarwal',sh:'Sentiment stand',w:'Rutgers',c:'--proj',sk:['py','ml','rt','etl','dq','dbt','ci'],url:'https://github.com/anand25116/Real_time_analysis_and_Sentiment_detection',page:'projects/review-stream/',
    p:['A streaming pipeline that replays 1.2 million real Amazon Electronics reviews through Kafka (Redpanda), scores each one as it lands, builds weekly windows by event time with a watermark for late reviews, and raises an alert when a product\'s complaints spike. Results, offsets and window state commit in one transaction, so a crash never double-counts. It grew out of a Rutgers project comparing logistic regression with DistilBERT and RoBERTa.'],
    fact:['1.2M','reviews streamed'],fact2:['8/8','data checks every run'],stack:'Python · Kafka · scikit-learn · DuckDB · GitHub Actions'},
- mise:{k:'proj',n:'Mise en Place',org:'Data pipeline project · grew out of VennPlate, HackRU 2025',sh:'Mise en Place kitchen',w:'data pipeline',c:'--proj',sk:['py','sql','etl','dq'],url:'https://github.com/anand25116/mise-en-place',page:'projects/mise-en-place/',
+ mise:{k:'proj',n:'Mise en Place',org:'Data pipeline project · grew out of VennPlate, HackRU 2025',sh:'Mise en Place kitchen',w:'data pipeline',c:'--proj',sk:['py','sql','etl','dq','dbt','ci'],url:'https://github.com/anand25116/mise-en-place',page:'projects/mise-en-place/',
    p:['Turns 32,719 free-text recipes into allergen and diet labels you can test, then plans a week of dinners the whole family can eat. Ingredient lines land raw in bronze and get parsed in silver. Then dbt on DuckDB tags them with rules kept in a seed file and runs 15 data tests on every build. The tests caught a roast chicken labelled vegetarian and flour tortillas labelled wheat-free. It started as VennPlate, our HackRU 2025 app, and this is the data-first rebuild. The three bowls on the sign are bronze, silver and gold.'],
    fact:['32.7k','recipes parsed and tagged'],fact2:['15','data tests every run'],stack:'Python · SQL · dbt · DuckDB · GitHub Actions'},
  book:{k:'proj',n:'BookScout',org:'Side project',sh:'BookScout library',w:'side project',c:'--proj',sk:['py','ml','app','dq','etl'],url:'https://github.com/anand25116/BookScout',
    p:['A book recommender: TF-IDF and cosine similarity over descriptions and genres, metadata from Google Books with a Wikipedia fallback, and zero-shot genre tagging with BART-MNLI. It has its own scripts for cleaning malformed CSV rows, because of course it does.'],
    fact:['0-shot','genre tagging'],fact2:['2','metadata sources'],stack:'Flask · Pandas · Hugging Face · Chart.js'},
- nyc:{k:'proj',n:'NYC collisions',org:'Data pipeline project',sh:'NYC crossing',w:'data pipeline',c:'--proj',sk:['py','sql','etl','dq'],url:'https://github.com/anand25116/NYC-collisions',page:'projects/nyc-collisions/',
+ nyc:{k:'proj',n:'NYC collisions',org:'Data pipeline project',sh:'NYC crossing',w:'data pipeline',c:'--proj',sk:['py','sql','etl','dq','dbt','ci'],url:'https://github.com/anand25116/NYC-collisions',page:'projects/nyc-collisions/',
    p:['Every police-reported crash in New York since 2018, pulled from NYC Open Data by an incremental pipeline: a watermark plus a 30-day lookback catches crashes amended after the fact, raw pages land in a bronze parquet layer, and dbt on DuckDB dedupes, cleans and models them with tests on every run. A weekly GitHub Actions job refreshes it. Hence the little fender-bender at this crossing.'],
    fact:['1M+','crashes processed'],fact2:['weekly','refresh, tested every run'],stack:'Python · SQL · dbt · DuckDB · GitHub Actions'},
- lake:{k:'hub',n:'Data lakehouse',org:'The pattern the whole town runs on',sh:'data lakehouse',c:'--water',sk:['sql','etl','dq','py','ml','pbi'],
+ lake:{k:'hub',n:'Data lakehouse',org:'The pattern the whole town runs on',sh:'data lakehouse',c:'--water',sk:['sql','etl','dq','dbt','pbi','ml'],
    p:['Raw data from every job lands in the lake first. It gets cleaned and conformed on the way up, and only the modelled top layer is served. The same tables feed dashboards for people and features for ML models, which is where data work is heading.','This one is a drawing of how I think about the stack, not a single system I built. Click the jobs around it to see the real work.']},
- commit:{k:'proj',n:'Commitment Issues',org:'Rutgers NLP (CS533) with Ethan Nguyen and Santanu Agarwal',sh:'Commit cottage',w:'Rutgers',c:'--proj',sk:['py','ml','etl','dq'],url:'https://github.com/anand25116/commitment-issues',page:'projects/commitment-issues/',
+ commit:{k:'proj',n:'Commitment Issues',org:'Rutgers NLP (CS533) with Ethan Nguyen and Santanu Agarwal',sh:'Commit cottage',w:'Rutgers',c:'--proj',sk:['py','ml','etl'],url:'https://github.com/anand25116/commitment-issues',page:'projects/commitment-issues/',
    p:['Reads a git commit message and guesses what kind of change it is: fix, feature, docs, test, refactor or chore. We pulled 60,310 labelled commits out of the 1.17 million in CommitBench and compared TF-IDF with fine-tuned CodeBERT. Later I rebuilt the pipeline from scratch and found that also reading which files a commit touched beats CodeBERT with a model that trains in about a minute. The cat lives here because GitHub\'s mascot is a cat.'],
    fact:['73.7%','accuracy, message + changed files'],fact2:['60k','labelled commits'],stack:'Python · scikit-learn · CodeBERT · Hugging Face · pandas'},
  wiki:{k:'proj',n:'Wikipedia: Data stream mining',org:'Rutgers Robotics & Society, individual assignment · editing as Anand2520031',sh:'Flight tower',w:'Wikipedia',c:'--proj',sk:['ml','rt','wri'],url:'https://en.wikipedia.org/wiki/Data_stream_mining',urlLabel:'Read the article on Wikipedia ↗',url2:'https://en.wikipedia.org/w/index.php?title=Data_stream_mining&action=history',url2Label:'Revision history ↗',page:'projects/data-stream-mining/',
@@ -369,10 +369,10 @@ const IT={
       'I expanded the existing Data stream mining article (I didn\'t create it, and the methods belong to the researchers I cite). I added a "Learning from data streams" section with three parts: learning methods, with a worked Hoeffding tree example; delayed and partial labels; and evaluation that scores the prediction saved at the time, not one asked again later. I also rewrote the River library entry in neutral language and pointed it at its journal paper.',
       'The tower watches the plane that hasn\'t landed yet. Its label is still on the way.'],
    fact:['9','revisions I saved, Nov–Dec 2026'],fact2:['3','new subsections, every claim cited'],stack:'Wikipedia · sourced technical writing · stream learning'},
- market:{k:'proj',n:'Campus Marketplace',org:'Rutgers Software Engineering, Group 13 (7 students)',sh:'Market stall',w:'Rutgers',c:'--proj',sk:['app','dq','req'],url:'https://github.com/anand25116/campus-marketplace',page:'projects/campus-marketplace/',
+ market:{k:'proj',n:'Campus Marketplace',org:'Rutgers Software Engineering, Group 13 (7 students)',sh:'Market stall',w:'Rutgers',c:'--proj',sk:['app','dq','ci'],url:'https://github.com/anand25116/campus-marketplace',page:'projects/campus-marketplace/',
    p:['A buy-and-sell site for Rutgers students only: Next.js on Vercel, an Express and Socket.IO API on Render, MongoDB Atlas and Cloudinary. I owned deployment, QA and new-message notifications, so I\'m the one who made sure seven people\'s branches ran as one live app. The stall sells textbooks and mini fridges.'],
    fact:['203','API tests passing'],fact2:['4','cloud services in production'],stack:'Next.js · Express · Socket.IO · MongoDB Atlas · Vercel · Render · GitHub Actions'},
- aci:{k:'proj',n:'ACI regime shifts',org:'Rutgers ML II project with Anish Shirodkar and Santanu Agarwal',sh:'Forecast station',w:'Rutgers',c:'--proj',sk:['py','ml','etl','dq'],url:'https://github.com/Anish0104/Aci-regime-shifts',page:'projects/aci-regime-shifts/',
+ aci:{k:'proj',n:'ACI regime shifts',org:'Rutgers ML II project with Anish Shirodkar and Santanu Agarwal',sh:'Forecast station',w:'Rutgers',c:'--proj',sk:['py','ml','etl'],url:'https://github.com/Anish0104/Aci-regime-shifts',page:'projects/aci-regime-shifts/',
    p:['When a time series suddenly changes, a forecaster\'s 90% prediction intervals quietly stop being 90%. We measured how fast Adaptive Conformal Inference wins that coverage back, and what it costs in interval width, across synthetic data, Portuguese electricity load and Italy\'s COVID lockdown. I owned the data side: the loaders, the controlled shift injection, the severity scaling fix and the Chronos forecast pipeline (525,700 GPU forecasts). The station on the hill watches the weather change.'],
    fact:['90%','coverage won back after a shift'],fact2:['425','configurations × 5 seeds'],stack:'Python · PyTorch · Chronos · pandas · conformal prediction'}
 };
@@ -447,16 +447,14 @@ addFlat(13,wrapB('nyc',nyc,[3.25,8.85,62])); at();
 
 // pipes (grid paths) from job buildings into warehouse
 const sh=(p,o)=>[p[0]+o[0],p[1]+o[1]];
-const PIPE0={ipo:[[5,3],[8,6.7]],cbim:[[11,3.6],[9.5,7.6]],wish:[[4.2,12.1],[6.8,8.6]],up:[[11.8,11.8],[9.3,9.1]]};
-const PIPES=Object.fromEntries(Object.entries(PIPE0).map(([id,[a,b]])=>{const s0=sh(a,OFF[id]),e=sh(b,OFF.lake); return [id,[s0,[e[0],s0[1]],e]];}));
-const OUTP=[[8.9,8.3],[10.9,8.3]].map(p=>sh(p,OFF.lake));
-const MLP=(()=>{const L=OFF.lake,S=OFF.senti,a=sh([9.05,7.5],L),z=sh([12.9,6.1],S); return [sh([8.9,7.5],L),a,[a[0],z[1]-1.2],[z[0],z[1]-1.2],z,sh([13.4,6.1],S)];})();
+// one pipe system: the two back jobs drop into the north face of the lakehouse, the two front jobs into the south face,
+// and one output pipe leaves the east face for the Power BI billboard. Projects are their own pipelines, so they aren't piped in.
+const PIPES={ipo:[[6,3.5],[9.6,3.5],[9.6,8.9]],cbim:[[14.2,3.8],[10.4,3.8],[10.4,8.9]],wish:[[4.6,15.5],[9.6,15.5],[9.6,11.1]],up:[[15.4,15.2],[10.4,15.2],[10.4,11.1]]};
+const OUTP=[[11.1,9.8],[13.1,9.8]];
 const pathD=(a,z=4)=>'M'+a.map(p=>P(p[0],p[1],z).map(v=>v.toFixed(1)).join(' ')).join(' L');
 let pipes='';
 Object.entries(PIPES).forEach(([id,a])=>{ pipes+=`<g class="pipe" id="pp-${id}"><path class="pipe" d="${pathD(a)}" stroke="var(--art)" stroke-width="13"/><path class="pipe" d="${pathD(a)}" stroke="var(${IT[id].c})" stroke-width="8"/><path class="pipe" d="${pathD(a)}" stroke="#fff" stroke-width="2" opacity=".45" transform="translate(0 -2)"/><path id="pk-${id}" d="${pathD(a,8)}" fill="none"/></g>`; });
-pipes+=`<g class="pipe"><path class="pipe" d="${pathD(OUTP)}" stroke="var(--art)" stroke-width="13"/><path class="pipe" d="${pathD(OUTP)}" stroke="#7a5cff" stroke-width="8"/><path id="pk-out" d="${pathD(OUTP,8)}" fill="none"/></g>`;
-pipes+=`<g class="pipe" id="pp-ml"><path class="pipe" d="${pathD(MLP)}" stroke="var(--art)" stroke-width="13"/><path class="pipe" d="${pathD(MLP)}" stroke="var(--ml)" stroke-width="8"/><path id="pk-ml" d="${pathD(MLP,8)}" fill="none"/></g>`;
-{const [mx,my]=P(MLP[1][0],(MLP[1][1]+MLP[2][1])/2,6); add(30,`<g class="pin"><rect x="${mx-62}" y="${my-40}" width="124" height="30" rx="15"/><text x="${mx}" y="${my-19}" text-anchor="middle" style="font-size:15px">ML pipe → AI</text></g>`);}
+pipes+=`<g class="pipe" id="pp-out"><path class="pipe" d="${pathD(OUTP)}" stroke="var(--art)" stroke-width="13"/><path class="pipe" d="${pathD(OUTP)}" stroke="#7a5cff" stroke-width="8"/><path class="pipe" d="${pathD(OUTP)}" stroke="#fff" stroke-width="2" opacity=".45" transform="translate(0 -2)"/><path id="pk-out" d="${pathD(OUTP,8)}" fill="none"/></g>`;
 add(0.5,pipes);
 add(0.6,'<g id="packets"></g>');
 
@@ -536,8 +534,8 @@ add(X+Y+1.1,wrapB('wiki',wk,[X+.55,Y+.55,100]));} at();
 at(...OFF.wish); // Wish tower with rooftop KPI billboard
 let ws=box(2,11,2.3,2.3,126,colOf('--wish'))+windows(2,11,2.3,2.3,126,7);
 {const a=[P(2.2,11.4,132),P(4.1,11.4,132),P(4.1,11.4,170),P(2.2,11.4,170)]; ws+=`<path d="M${P(2.6,11.4,126)} L${P(2.6,11.4,134)} M${P(3.7,11.4,126)} L${P(3.7,11.4,134)}" stroke="var(--art)" stroke-width="3"/>`+poly(a,'#fff');
- const bar=(u,hh,c)=>poly([P(2.4+u,11.4,138),P(2.62+u,11.4,138),P(2.62+u,11.4,138+hh),P(2.4+u,11.4,138+hh)],c,'face');
- ws+=bar(0,10,'var(--wish)')+bar(.35,18,'var(--ipo)')+bar(.7,14,'var(--up)')+bar(1.05,26,'var(--cbim)')+bar(1.4,22,'var(--wish)');}
+ const [ox,oy]=P(2.2,11.4,170); // the board faces +y; text runs along +x
+ ws+=`<g transform="matrix(.894 .447 0 1 ${ox.toFixed(1)} ${oy.toFixed(1)})"><text x="34" y="17" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="15" fill="#1f1b2e">−20%</text><rect x="7" y="23" width="54" height="5" rx="2" fill="#b9c2d0"/><rect x="7" y="30" width="43" height="5" rx="2" fill="var(--wish)"/></g>`;}
 add(2+11+2.3+1.5,wrapB('wish',ws,[3.15,12.15,196])); at();
 
 at(...OFF.up); // Upstackers warehouse + crates (one fixed)
@@ -579,14 +577,15 @@ at(...OFF.lake); // dashboard billboard (output): plane x=11.2, y 6.2..9.4
  const A=(y,z)=>P(11.2,y,z);
  db+=`<path d="M${A(6.8,0)} L${A(6.8,40)} M${A(8.8,0)} L${A(8.8,40)}" stroke="var(--art)" stroke-width="4"/>`;
  db+=poly([A(6.2,38),A(9.4,38),A(9.4,112),A(6.2,112)],'var(--ink)')+poly([A(6.35,44),A(9.25,44),A(9.25,104),A(6.35,104)],'#fff');
- const b=(u,h,c)=>poly([A(6.6+u,50),A(6.86+u,50),A(6.86+u,50+h),A(6.6+u,50+h)],c);
- db+=b(0,16,'var(--ipo)')+b(.38,30,'var(--wish)')+b(.76,22,'var(--up)')+b(1.14,40,'var(--cbim)')+b(1.52,34,'#7a5cff');
- const [lx,ly]=A(8.65,80); db+=`<circle cx="${lx}" cy="${ly}" r="12" fill="none" stroke="var(--up)" stroke-width="7"/><path d="M${lx} ${ly-12} a12 12 0 0 1 11 16" fill="none" stroke="var(--wish)" stroke-width="7"/>`;
- const [px,py]=A(7.8,112); db+=`<g class="pin"><rect x="${px-12}" y="${py-44}" width="192" height="32" rx="16"/><text x="${px+84}" y="${py-23}" text-anchor="middle" style="font-size:15px">Power BI · 15+ PMs</text></g>`;
+ const [ox,oy]=P(11.2,9.25,104); // screen faces +x; text runs toward -y
+ db+=`<g transform="matrix(.894 -.447 0 1 ${ox.toFixed(1)} ${oy.toFixed(1)})"><text x="52" y="13" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="9" fill="#1f1b2e" letter-spacing="1">POWER BI</text>`+
+   `<rect x="6" y="18" width="43" height="38" rx="5" fill="var(--ipo)"/><text x="27.5" y="38" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="16" fill="#fff">15+</text><text x="27.5" y="50" text-anchor="middle" font-family="Plus Jakarta Sans" font-weight="700" font-size="7" fill="#fff">PMs, IP&amp;O</text>`+
+   `<rect x="55" y="18" width="43" height="38" rx="5" fill="var(--wish)"/><text x="76.5" y="38" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="16" fill="#fff">8+</text><text x="76.5" y="50" text-anchor="middle" font-family="Plus Jakarta Sans" font-weight="700" font-size="7" fill="#fff">KPIs, Wish</text></g>`;
+ const [px,py]=A(7.8,112); db+=`<g class="pin"><rect x="${px-12}" y="${py-44}" width="200" height="32" rx="16"/><text x="${px+88}" y="${py-23}" text-anchor="middle" style="font-size:15px">Power BI dashboards</text></g>`;
  add(19.2,`<g class="bodyg">${db}</g>`);} at();
 
 // trees
-[[.7,1.1],[7.2,6.6],[12.4,5.4],[19.1,1.4],[19.2,19.1],[.9,19.1],[4.6,19.2],[14.2,19.2],[19.2,12.6],[7.4,.8],[.8,11.6],[10.8,18.4],[1.0,6.2],[17.8,5.2],[13.6,15.6],[6.4,10.6]].forEach(([x,y])=>add(x+y,tree(x,y,1)));
+[[.7,1.1],[7.2,6.6],[12.4,5.4],[19.1,1.4],[19.2,19.1],[.9,19.1],[4.6,19.2],[14.2,19.2],[19.2,12.6],[7.4,.8],[.8,11.6],[10.8,18.4],[1.0,6.2],[17.8,5.2],[13.5,16.7],[6.4,10.6]].forEach(([x,y])=>add(x+y,tree(x,y,1)));
 
 parts.sort((a,b)=>a.o-b.o);
 const DEFS=`<defs><filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
@@ -607,7 +606,7 @@ $('city').innerHTML=DEFS+sky+stars+clouds+`<g>${ground}</g>${lamps}`+parts.map(p
 
 /* =============== packets along pipes =============== */
 const pk=$('packets'); const NS='http://www.w3.org/2000/svg';
-const flows=[...Object.keys(PIPES).map(id=>({id,el:$('pk-'+id),c:`var(${IT[id].c})`})),{id:'out',el:$('pk-out'),c:'#7a5cff'},{id:'ml',el:$('pk-ml'),c:'var(--ml)'}];
+const flows=[...Object.keys(PIPES).map(id=>({id,el:$('pk-'+id),c:`var(${IT[id].c})`})),{id:'out',el:$('pk-out'),c:'#7a5cff'}];
 flows.forEach(f=>{ f.len=f.el.getTotalLength(); f.lut=Array.from({length:241},(_,i)=>{const q=f.el.getPointAtLength(i/240*f.len); return [(q.x-4.5).toFixed(1),(q.y-4.5).toFixed(1)];}); f.dots=[0,1,2].map(()=>{const c=document.createElementNS(NS,'rect'); c.setAttribute('width','9');c.setAttribute('height','9');c.setAttribute('rx','2'); c.setAttribute('stroke','#1f1b2e'); c.setAttribute('stroke-width','1.4'); c.style.fill=f.c; pk.appendChild(c); return c;}); });
 let lit=null;
 let townOn=true, lastT=0;
@@ -615,8 +614,8 @@ new IntersectionObserver(es=>{townOn=es[0].isIntersecting;},{rootMargin:'100px'}
 function tick(t){
   if(!townOn||document.hidden||window.skyBusy||(LITE&&t-lastT<32)){ requestAnimationFrame(tick); return; } lastT=t;
   flows.forEach(f=>{
-    const on=!lit||lit.has(f.id)||f.id=='out'||(f.id=='ml'&&lit.has('senti'));
-    f.dots.forEach((d,k)=>{ const u=((t/1000)*(f.id=='out'||f.id=='ml'?.28:.2)+k/3)%1; const p=f.lut[Math.round(u*240)]; d.setAttribute('x',p[0]); d.setAttribute('y',p[1]); const o=on?'1':'0'; if(d._o!==o){d.setAttribute('opacity',o); d._o=o;} });
+    const on=!lit||lit.has(f.id)||f.id=='out';
+    f.dots.forEach((d,k)=>{ const u=((t/1000)*(f.id=='out'?.28:.2)+k/3)%1; const p=f.lut[Math.round(u*240)]; d.setAttribute('x',p[0]); d.setAttribute('y',p[1]); const o=on?'1':'0'; if(d._o!==o){d.setAttribute('opacity',o); d._o=o;} });
   });
   requestAnimationFrame(tick);
 }
@@ -630,7 +629,7 @@ function home(){
   const jobs=Object.entries(IT).filter(([,i])=>i.k=='job');
   const mo=jobs.reduce((a,[,i])=>a+months(i),0);
   return `<span class="tag">town overview</span><h2>Welcome to town</h2>
-   <p class="org">4 jobs pipe data into the lakehouse in the middle. It feeds Power BI and an ML pipe. ${Object.values(IT).filter(i=>i.k=='proj').length} side projects live around it.</p>
+   <p class="org">4 jobs pipe data into the lakehouse in the middle, and it feeds the Power BI billboard. ${Object.values(IT).filter(i=>i.k=='proj').length} side projects live around it.</p>
    <div class="kp"><div><b>${mo}</b><span>months of work so far</span></div><div><b>4</b><span>jobs</span></div><div><b>${Object.values(IT).filter(i=>i.k=='proj').length}</b><span>projects</span></div></div>
    <h3>Jobs (piped in)</h3><ul class="lst">${jobs.map(([id,i])=>`<li><button type="button" data-open="${id}">${sw(id)}${esc(i.sh)}<small>${fm(i.s)} →</small></button></li>`).join('')}</ul>
    <h3>Projects (around town)</h3><ul class="lst">${Object.entries(IT).filter(([,i])=>i.k=='proj').map(([id,i])=>`<li><button type="button" data-open="${id}">${sw(id)}${esc(i.n)}<small>${esc(i.w)}</small></button></li>`).join('')}</ul>`;
@@ -643,7 +642,7 @@ function dash(id){
     <p class="note" style="margin-top:6px"><span style="color:var(--ipo)">■</span> torque <span style="color:var(--wish)">■</span> force <span style="color:var(--cbim)">■</span> kinematics · illustrative signal, not lab data</p>`;
   if(id=='wish') return `<div class="kp"><div><b>~20%</b><span>less reporting effort</span></div><div><b>8+</b><span>KPIs tracked</span></div><div><b>5K+</b><span>records analysed</span></div></div>
     <h3>reporting effort, indexed</h3><div class="ba"><span>before</span><i style="width:100%;background:var(--line)"></i><em>100</em><span>after</span><i style="width:80%;background:var(--wish)"></i><em>~80</em></div>`;
-  if(id=='lake') return `<h3>three floors, three layers</h3><div class="med"><div style="--m:#ffc53d"><b>gold</b><span>modelled, trusted tables. What dashboards and models read.</span></div><div style="--m:#c4ccd8"><b>silver</b><span>cleaned, deduplicated, conformed. The demo below lives here.</span></div><div style="--m:#c98a4b"><b>bronze</b><span>raw data as it lands from each job's pipe.</span></div></div><h3>it feeds</h3><div class="kp" style="grid-template-columns:1fr 1fr"><div><b>BI</b><span>Power BI billboard out front</span></div><div><b>ML</b><span>pink pipe to the ML projects</span></div></div>`;
+  if(id=='lake') return `<h3>three floors, three layers</h3><div class="med"><div style="--m:#ffc53d"><b>gold</b><span>modelled, trusted tables. What dashboards and models read.</span></div><div style="--m:#c4ccd8"><b>silver</b><span>cleaned, deduplicated, conformed. The demo below lives here.</span></div><div style="--m:#c98a4b"><b>bronze</b><span>raw data as it lands from each job's pipe.</span></div></div><h3>it feeds</h3><div class="kp" style="grid-template-columns:1fr 1fr"><div><b>BI</b><span>Power BI billboard out front</span></div><div><b>ML</b><span>the same gold tables can feed models</span></div></div>`;
   if(id=='wiki') return `<div class="kp" style="grid-template-columns:1fr 1fr"><div><b>9</b><span>revisions I saved, Nov–Dec 2026</span></div><div><b>3</b><span>new subsections, every claim cited</span></div></div>
     <h3>the idea I explained: score the prediction made at the time</h3>
     <svg viewBox="0 0 300 96" style="width:100%;height:auto;display:block" role="img" aria-label="Timeline: at departure the model predicts and the prediction is saved; other flights land and the model may update; at arrival the label comes in and the saved prediction is scored.">
@@ -697,7 +696,7 @@ function light(k){
   lit=ids?new Set(ids):null;
   document.querySelectorAll('.bld').forEach(b=>b.classList.toggle('dim',!!lit&&!lit.has(b.dataset.id)));
   Object.keys(PIPES).forEach(id=>$('pp-'+id).classList.toggle('dim',!!lit&&!lit.has(id)));
-  $('kmsg').textContent=skill?`${SKN[skill]}: ${ids.filter(id=>IT[id].k!='hub').length} of 9 buildings · ${ids.filter(id=>IT[id].k!='hub').map(id=>IT[id].sh).join(', ')}`:'';
+  $('kmsg').textContent=skill?`${SKN[skill]}: ${ids.filter(id=>IT[id].k!='hub').length} of ${Object.values(IT).filter(i=>i.k!='hub').length} buildings · ${ids.filter(id=>IT[id].k!='hub').map(id=>IT[id].sh).join(', ')}`:'';
 }
 
 /* =============== events =============== */
