@@ -104,6 +104,8 @@ button:focus-visible,a:focus-visible,.bld:focus-visible{outline:3px solid var(--
 @keyframes arm{from{transform:rotate(-8deg)}to{transform:rotate(10deg)}}
 .vane{transform-box:view-box;animation:vane 5s ease-in-out infinite alternate}
 .catw{animation:catw 14s linear infinite}.catf{transform-box:fill-box;transform-origin:center;animation:catf 14s steps(1) infinite}.catb{animation:catb .5s ease-in-out infinite alternate}
+#city .steam circle{animation:steam 3.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}#city .steam circle:nth-child(2){animation-delay:-1.2s}#city .steam circle:nth-child(3){animation-delay:-2.4s}
+@keyframes steam{0%,100%{transform:translateY(0) scale(.9);opacity:.5}50%{transform:translateY(-4px) scale(1.1);opacity:1}}
 @keyframes catw{0%,6%{transform:translate(0,0)}44%,56%{transform:translate(var(--cdx),var(--cdy))}94%,100%{transform:translate(0,0)}}
 @keyframes catf{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}}
 @keyframes catb{to{transform:translateY(-1.5px)}}
@@ -233,9 +235,9 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
 .key button:hover,.dn:hover,nav a:hover{transform:translateY(-2px)}
 .lst button:hover{transform:translateX(3px)}
 .ill .float{will-change:transform}
-@media (prefers-reduced-motion:reduce){ .cloud,.float,.armj,.vane,.catw,.catf,.catb,.wkplane,.wkq,.wkok{animation:none!important} .wkok{opacity:0} html{scroll-behavior:auto} }
+@media (prefers-reduced-motion:reduce){ .cloud,.float,.armj,.vane,.catw,.catf,.catb,.wkplane,.wkq,.wkok,#city .steam circle{animation:none!important} .wkok{opacity:0} html{scroll-behavior:auto} }
 .clone *{animation:none!important;transition:none!important}.town .orb svg{min-width:0!important;width:100%!important;height:100%!important;display:block}.clone .sun,.clone .moon{display:none}
-@media (pointer:coarse), (max-width:900px){ #city .cloud,#city .armj,#city .vane,#city .ring,#city .catw,#city .catf,#city .catb{animation:none} #city .ring{opacity:0} }
+@media (pointer:coarse), (max-width:900px){ #city .cloud,#city .armj,#city .vane,#city .ring,#city .catw,#city .catf,#city .catb,#city .steam circle{animation:none} #city .ring{opacity:0} }
 </style>
 </head>
 <body>
@@ -256,7 +258,7 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
     <div class="stage" id="town">
       <div class="town">
         <span class="hint">tap a building ↓</span>
-        <div class="tscroll" id="tscroll"><svg id="city" viewBox="-540 -70 1080 650" role="img" aria-label="Isometric illustration of a small town. Job buildings: Rutgers IP&amp;O, CBIM lab, Wish Technologies and Upstackers, piped into a central data warehouse that feeds a dashboard billboard. Project buildings: an ACI regime shifts forecast station, a campus marketplace stall, a commit-classifier cottage with a wandering cat, an air-traffic control tower for a Wikipedia article on data stream mining, BookScout, live sentiment newsstand, VennPlate diner and an NYC collisions intersection."></svg></div>
+        <div class="tscroll" id="tscroll"><svg id="city" viewBox="-540 -70 1080 650" role="img" aria-label="Isometric illustration of a small town. Job buildings: Rutgers IP&amp;O, CBIM lab, Wish Technologies and Upstackers, piped into a central data warehouse that feeds a dashboard billboard. Project buildings: an ACI regime shifts forecast station, a campus marketplace stall, a commit-classifier cottage with a wandering cat, an air-traffic control tower for a Wikipedia article on data stream mining, BookScout, live sentiment newsstand, a Mise en Place kitchen with bronze, silver and gold prep bowls on its sign, and an NYC collisions intersection."></svg></div>
         <div class="key" id="key" role="group" aria-label="Light up buildings by skill"><span class="lbl">Map key: where I used</span></div>
         <div class="kmsg" id="kmsg" aria-live="polite"></div>
       </div>
@@ -348,9 +350,9 @@ const IT={
  senti:{k:'proj',n:'Live review sentiment',org:'Rutgers project with Anish Shirodkar and Santanu Agarwal',sh:'Sentiment stand',w:'Rutgers',c:'--proj',sk:['py','ml','rt','etl','dq'],url:'https://github.com/anand25116/Real_time_analysis_and_Sentiment_detection',page:'projects/review-stream/',
    p:['A streaming pipeline that replays 1.2 million real Amazon Electronics reviews through Kafka (Redpanda), scores each one as it lands, builds weekly windows by event time with a watermark for late reviews, and raises an alert when a product\'s complaints spike. Results, offsets and window state commit in one transaction, so a crash never double-counts. It grew out of a Rutgers project comparing logistic regression with DistilBERT and RoBERTa.'],
    fact:['1.2M','reviews streamed'],fact2:['8/8','data checks every run'],stack:'Python · Kafka · scikit-learn · DuckDB · GitHub Actions'},
- venn:{k:'proj',n:'VennPlate',org:'HackRU 2025 · Wakefern Food Corp challenge',sh:'VennPlate diner',w:'HackRU 2025',c:'--proj',sk:['py','ml','app'],url:'https://github.com/anand25116/VennPlate',
-   p:['A weekly meal planner for families where everyone eats differently. It handles each person\'s diet and allergies, leans on shared ingredients to cut waste (the overlap in the Venn), and writes the grocery list.'],
-   fact:['7-day','meal plans'],fact2:['1','shared grocery list'],stack:'Swift · Python · Firebase · Gemini API'},
+ mise:{k:'proj',n:'Mise en Place',org:'Data pipeline project · grew out of VennPlate, HackRU 2025',sh:'Mise en Place kitchen',w:'data pipeline',c:'--proj',sk:['py','sql','etl','dq'],url:'https://github.com/anand25116/mise-en-place',page:'projects/mise-en-place/',
+   p:['Turns 32,719 free-text recipes into allergen and diet labels you can test, then plans a week of dinners the whole family can eat. Ingredient lines land raw in bronze and get parsed in silver. Then dbt on DuckDB tags them with rules kept in a seed file and runs 15 data tests on every build. The tests caught a roast chicken labelled vegetarian and flour tortillas labelled wheat-free. It started as VennPlate, our HackRU 2025 app, and this is the data-first rebuild. The three bowls on the sign are bronze, silver and gold.'],
+   fact:['32.7k','recipes parsed and tagged'],fact2:['15','data tests every run'],stack:'Python · SQL · dbt · DuckDB · GitHub Actions'},
  book:{k:'proj',n:'BookScout',org:'Side project',sh:'BookScout library',w:'side project',c:'--proj',sk:['py','ml','app','dq','etl'],url:'https://github.com/anand25116/BookScout',
    p:['A book recommender: TF-IDF and cosine similarity over descriptions and genres, metadata from Google Books with a Wikipedia fallback, and zero-shot genre tagging with BART-MNLI. It has its own scripts for cleaning malformed CSV rows, because of course it does.'],
    fact:['0-shot','genre tagging'],fact2:['2','metadata sources'],stack:'Flask · Pandas · Hugging Face · Chart.js'},
@@ -542,10 +544,13 @@ up+=crate(14.9,13.5,0,colOf('--up'))+crate(14.9,14.15,0,colOf('--up'))+crate(14.
 {const [cx,cy]=P(15.18,13.78,36); up+=`<circle cx="${cx}" cy="${cy-6}" r="9" fill="#39d98a" stroke="var(--art)" stroke-width="1.6"/><path d="M${cx-4} ${cy-6} l3 3 6 -7" stroke="var(--art)" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;}
 add(11.8+10.6+3,wrapB('up',up,[13.3,11.8,84]));
 
-// VennPlate diner with venn sign
-let vn=box(5.2,13.2,2,1.3,26,colOf('--proj'))+windows(5.2,13.2,2,1.3,26,1,0,.55)+box(5.1,13.1,2.2,1.5,4,rawCol('#fff','#39d98a','#21a866'),26);
-{const [vx,vy]=P(6.2,13.85,30); vn+=`<path d="M${vx} ${vy} v-12" stroke="var(--art)" stroke-width="3"/><circle cx="${vx-9}" cy="${vy-26}" r="14" fill="#ff7ab6" stroke="var(--art)" stroke-width="2" opacity=".9"/><circle cx="${vx+9}" cy="${vy-26}" r="14" fill="#ffd23f" stroke="var(--art)" stroke-width="2" opacity=".85"/><circle cx="${vx}" cy="${vy-26}" r="4" fill="#ff6b57" stroke="var(--art)" stroke-width="1.2"/>`;}
-add(5.2+13.2+1.6,wrapB('venn',vn,[6.2,13.85,76]));
+// Mise en Place kitchen: striped awning, chimney with steam, sign with bronze/silver/gold prep bowls
+let mp=box(5.2,13.2,2,1.3,26,colOf('--proj'))+windows(5.2,13.2,2,1.3,26,1,0,.55)+box(5.1,13.1,2.2,1.5,4,rawCol('#fff','#ff6b57','#d9463a'),26);
+mp+=box(5.45,13.35,.28,.28,14,rawCol('#e2e7ef','#a3adbd','#8a94a6'),30);
+{const [sx,sy]=P(5.59,13.49,46); mp+=`<g class="steam" opacity=".75"><circle cx="${sx-2}" cy="${sy-6}" r="4" fill="#fff"/><circle cx="${sx+4}" cy="${sy-15}" r="5" fill="#fff"/><circle cx="${sx}" cy="${sy-26}" r="6" fill="#fff"/></g>`;}
+{const [vx,vy]=P(6.2,13.85,30); mp+=`<path d="M${vx} ${vy} v-10" stroke="var(--art)" stroke-width="3"/><rect x="${vx-34}" y="${vy-40}" width="68" height="30" rx="8" fill="#fff" stroke="var(--art)" stroke-width="2"/>`;
+ [['#c98a4b',-21],['#c4ccd8',0],['#ffc53d',21]].forEach(([c,dx])=>{ mp+=`<path d="M${vx+dx-8} ${vy-27} h16 a8 8 0 0 1 -16 0z" fill="${c}" stroke="var(--art)" stroke-width="1.6"/>`; });}
+add(5.2+13.2+1.6,wrapB('mise',mp,[6.2,13.85,76]));
 
 // lakehouse (center): lake + medallion house on stilts + cat
 {let lk='';
