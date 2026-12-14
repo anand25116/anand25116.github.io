@@ -221,7 +221,7 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
 .lst button:hover{transform:translateX(3px)}
 .ill .float{will-change:transform}
 @media (prefers-reduced-motion:reduce){ .cloud,.float,.armj{animation:none!important} html{scroll-behavior:auto} }
-#skyfx{position:fixed;inset:0;pointer-events:none;z-index:50}#skyfx i{position:absolute;inset:0;opacity:0;will-change:opacity}
+.clone *{animation:none!important;transition:none!important}.clone .sun,.clone .moon{display:none}
 @media (pointer:coarse), (max-width:900px){ #city .cloud,#city .armj,#city .ring{animation:none} #city .ring{opacity:0} }
 </style>
 </head>
@@ -537,7 +537,7 @@ let lit=null;
 let townOn=true, lastT=0;
 new IntersectionObserver(es=>{townOn=es[0].isIntersecting;},{rootMargin:'100px'}).observe($('city'));
 function tick(t){
-  if(!townOn||document.hidden||(LITE&&t-lastT<32)){ requestAnimationFrame(tick); return; } lastT=t;
+  if(!townOn||document.hidden||window.skyBusy||(LITE&&t-lastT<32)){ requestAnimationFrame(tick); return; } lastT=t;
   flows.forEach(f=>{
     const on=!lit||lit.has(f.id)||f.id=='out'||(f.id=='ml'&&lit.has('senti'));
     f.dots.forEach((d,k)=>{ const u=((t/1000)*(f.id=='out'||f.id=='ml'?.28:.2)+k/3)%1; const p=f.lut[Math.round(u*240)]; d.setAttribute('x',p[0]); d.setAttribute('y',p[1]); const o=on?'1':'0'; if(d._o!==o){d.setAttribute('opacity',o); d._o=o;} });
@@ -755,19 +755,47 @@ $('y').textContent=now.getFullYear();
   const finish=()=>{ root.dataset.theme=toNight?'dark':'light'; Object.keys(PAL.day).forEach(k=>root.style.removeProperty('--'+k)); if(!toNight){} try{localStorage.setItem('town-theme',root.dataset.theme);}catch(e){} };
   dn.textContent=toNight?'☀️ Day':'🌙 Night';
   if(reduce){ finish(); return; }
-  if(LITE){ liteRun(toNight,finish); return; }
-  run(toNight?['day','aft','set','dusk','night']:['night','dusk','set','aft','day'],5200,finish); };
- // Phones: the same story told with a few GPU-composited colour washes, so no per-frame restyle of the page.
- const liteRun=(toNight,finish)=>{ busy=true;
-  let fx=$('skyfx'); if(!fx){ fx=document.createElement('div'); fx.id='skyfx'; fx.setAttribute('aria-hidden','true');
-   fx.innerHTML='<i style="background:linear-gradient(180deg,rgba(255,196,120,.10),rgba(255,150,70,.38))"></i><i style="background:linear-gradient(180deg,rgba(95,80,165,.55),rgba(255,120,90,.45))"></i><i style="background:linear-gradient(180deg,#0a1226,#1b2050)"></i>'; document.body.append(fx); }
-  const [warm,set,nav]=fx.children, D=5000, o={duration:D,easing:'linear',fill:'forwards'};
-  const K=a=>a.map(([offset,opacity])=>({offset,opacity}));
-  const A= toNight
-   ? [warm.animate(K([[0,0],[.3,1],[.6,.6],[.72,0],[1,0]]),o), set.animate(K([[0,0],[.25,0],[.5,1],[.72,.6],[1,0]]),o), nav.animate(K([[0,0],[.48,0],[.66,.96],[.7,.96],[1,0]]),o)]
-   : [nav.animate(K([[0,0],[.22,.96],[.3,.96],[.5,0],[1,0]]),o), set.animate(K([[0,0],[.3,.9],[.55,.7],[.8,0],[1,0]]),o), warm.animate(K([[0,0],[.45,0],[.7,.8],[1,0]]),o)];
-  setTimeout(finish,(toNight?.68:.26)*D);
-  A[0].finished.then(()=>{ A.forEach(a=>a.cancel()); busy=false; }); };
+  const stops=toNight?['day','aft','set','dusk','night']:['night','dusk','set','aft','day'];
+  if(LITE){ layered(stops,5200,finish); return; }
+  run(stops,5200,finish); };
+ // Phones/tablets: the town is pre-painted once per stage (day, afternoon, sunset, dusk, night) and the
+ // stages cross-fade on the GPU. Only the page colours and an HTML sun/moon change per frame.
+ const PAGEK=['sky1','sky2','bg','panel','ink','ink2','line'];
+ const layered=(stops,ms,done)=>{ busy=window.skyBusy=true;
+  const city=$('city'), box=city.parentNode; box.style.position='relative';
+  const R=city.getBoundingClientRect(), BR=box.getBoundingClientRect(), sc=R.width/1080;
+  const L=R.left-BR.left+box.scrollLeft, T=R.top-BR.top+box.scrollTop;
+  const place=el=>{ Object.assign(el.style,{position:'absolute',left:L+'px',top:T+'px',width:R.width+'px',height:R.height+'px',pointerEvents:'none'}); box.append(el); return el; };
+  const layers=stops.map((st,k)=>{ const c=city.cloneNode(true); c.removeAttribute('id'); c.querySelector('#packets')?.remove(); c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+    c.setAttribute('aria-hidden','true'); c.classList.add('clone'); c.classList.remove('go');
+    for(const key in PAL[st]) c.style.setProperty('--'+key, typeof PAL[st][key]=='string'?PAL[st][key]:PAL[st][key]+(UNIT[key]||''));
+    place(c); c.style.minWidth='0'; c.style.willChange='opacity'; c.style.opacity=k?0:1; return c; });
+  // sun + moon as small composited layers, sitting under the town layers so they set behind it
+  const pt=(x,y)=>[L+(x+540)*sc, T+(y+70)*sc];
+  const orb=(html,r)=>{ const d=document.createElement('div'); d.className='orb'; d.innerHTML=html; const [x,y]=pt(430,-10);
+    Object.assign(d.style,{position:'absolute',left:(x-r*sc)+'px',top:(y-r*sc)+'px',width:2*r*sc+'px',height:2*r*sc+'px',pointerEvents:'none',willChange:'transform,opacity'}); box.insertBefore(d,layers[0]); return d; };
+  const sun=orb('<svg viewBox="-70 -70 140 140" width="100%" height="100%"><circle r="70" fill="url(#sunG)"/><circle class="sr" r="70" fill="url(#sunR)" opacity="0"/></svg>',70);
+  const moon=orb('<svg viewBox="-90 -90 180 180" width="100%" height="100%"><defs><mask id="mcut"><rect x="-90" y="-90" width="180" height="180" fill="#fff"/><circle cx="10" cy="-6" r="21" fill="#000"/></mask></defs><circle r="90" fill="url(#halo)"/><circle r="24" fill="#f4f1e6" mask="url(#mcut)"/></svg>',90);
+  const sr=sun.querySelector('.sr');
+  // page colours go on the page's own blocks, never on an ancestor of the town, so the town layers are not restyled each frame
+  const sky=document.querySelector('.sky'), chrome=[...document.querySelectorAll('header.top,.intro,#insp,.town>.hint,#key,#kmsg,main,footer')];
+  const setPage=(A,B,u)=>{ const c={}; PAGEK.forEach(k=>c[k]=mix(A[k],B[k],u));
+    chrome.forEach(e=>{ PAGEK.forEach(k=>e.style.setProperty('--'+k,c[k])); e.style.color=c.ink; });
+    sky.style.background=`linear-gradient(180deg,${c.sky1},${c.sky2} 70%,${c.bg})`; document.body.style.background=c.bg; };
+  city.style.visibility='hidden';
+  const t0=performance.now(), n=stops.length-1; let lf=0;
+  const f=now=>{ const raw=Math.min(1,(now-t0)/ms);
+    if(raw<1&&now-lf<16){ requestAnimationFrame(f); return; } lf=now;
+    const g=ease(raw), x=g*n, i=Math.min(n-1,Math.floor(x)), u=x-i, A=PAL[stops[i]], B=PAL[stops[i+1]], lerp=k=>A[k]+(B[k]-A[k])*u;
+    layers.forEach((c,k)=>{ if(k) c.style.opacity=Math.max(0,Math.min(1,x-(k-1))).toFixed(3); });
+    setPage(A,B,u);
+    sun.style.transform=`translate(${lerp('sx')*sc}px,${lerp('sy')*sc}px)`; sun.style.opacity=Math.max(0,lerp('sop')-lerp('night')).toFixed(3); sr.setAttribute('opacity',lerp('sred').toFixed(3));
+    moon.style.transform=`translateY(${lerp('my')*sc}px)`; moon.style.opacity=lerp('night').toFixed(3);
+    if(raw<1){ requestAnimationFrame(f); return; }
+    done(); city.style.visibility=''; chrome.forEach(e=>{ PAGEK.forEach(k=>e.style.removeProperty('--'+k)); e.style.color=''; }); sky.style.background=''; document.body.style.background='';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ layers.forEach(c=>c.remove()); sun.remove(); moon.remove(); busy=window.skyBusy=false; })); };
+  requestAnimationFrame(f); };
+
  dn.addEventListener('click',flip);}
 // intro motion: split headline words, stagger buildings by depth, draw pipes, reveal sections
 {const h=document.querySelector('.intro h1'); let i=0;
