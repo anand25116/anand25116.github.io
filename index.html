@@ -245,7 +245,7 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
     <div class="stage" id="town">
       <div class="town">
         <span class="hint">tap a building ↓</span>
-        <div class="tscroll" id="tscroll"><svg id="city" viewBox="-540 -70 1080 650" role="img" aria-label="Isometric illustration of a small town. Job buildings: Rutgers IP&amp;O, CBIM lab, Wish Technologies and Upstackers, piped into a central data warehouse that feeds a dashboard billboard. Project buildings: an ACI regime shifts forecast station, BookScout, live sentiment newsstand, VennPlate diner and an NYC collisions intersection."></svg></div>
+        <div class="tscroll" id="tscroll"><svg id="city" viewBox="-540 -70 1080 650" role="img" aria-label="Isometric illustration of a small town. Job buildings: Rutgers IP&amp;O, CBIM lab, Wish Technologies and Upstackers, piped into a central data warehouse that feeds a dashboard billboard. Project buildings: an ACI regime shifts forecast station, a campus marketplace stall, BookScout, live sentiment newsstand, VennPlate diner and an NYC collisions intersection."></svg></div>
         <div class="key" id="key" role="group" aria-label="Light up buildings by skill"><span class="lbl">Map key: where I used</span></div>
         <div class="kmsg" id="kmsg" aria-live="polite"></div>
       </div>
@@ -348,6 +348,9 @@ const IT={
    fact:['1M+','crashes processed'],fact2:['weekly','refresh, tested every run'],stack:'Python · SQL · dbt · DuckDB · GitHub Actions'},
  lake:{k:'hub',n:'Data lakehouse',org:'The pattern the whole town runs on',sh:'data lakehouse',c:'--water',sk:['sql','etl','dq','py','ml','pbi'],
    p:['Raw data from every job lands in the lake first. It gets cleaned and conformed on the way up, and only the modelled top layer is served. The same tables feed dashboards for people and features for ML models, which is where data work is heading.','This one is a drawing of how I think about the stack, not a single system I built. Click the jobs around it to see the real work.']},
+ market:{k:'proj',n:'Campus Marketplace',org:'Rutgers Software Engineering, Group 13 (7 students)',sh:'Market stall',w:'Rutgers',c:'--proj',sk:['app','dq','req'],url:'https://github.com/anand25116/campus-marketplace',page:'projects/campus-marketplace/',
+   p:['A buy-and-sell site for Rutgers students only: Next.js on Vercel, an Express and Socket.IO API on Render, MongoDB Atlas and Cloudinary. I owned deployment, QA and new-message notifications, so I\'m the one who made sure seven people\'s branches ran as one live app. The stall sells textbooks and mini fridges.'],
+   fact:['203','API tests passing'],fact2:['4','cloud services in production'],stack:'Next.js · Express · Socket.IO · MongoDB Atlas · Vercel · Render · GitHub Actions'},
  aci:{k:'proj',n:'ACI regime shifts',org:'Rutgers ML II project with Anish Shirodkar and Santanu Agarwal',sh:'Forecast station',w:'Rutgers',c:'--proj',sk:['py','ml','etl','dq'],url:'https://github.com/Anish0104/Aci-regime-shifts',page:'projects/aci-regime-shifts/',
    p:['When a time series suddenly changes, a forecaster\'s 90% prediction intervals quietly stop being 90%. We measured how fast Adaptive Conformal Inference wins that coverage back, and what it costs in interval width, across synthetic data, Portuguese electricity load and Italy\'s COVID lockdown. I owned the data side: the loaders, the controlled shift injection, the severity scaling fix and the Chronos forecast pipeline (525,700 GPU forecasts). The station on the hill watches the weather change.'],
    fact:['90%','coverage won back after a shift'],fact2:['425','configurations × 5 seeds'],stack:'Python · PyTorch · Chronos · pandas · conformal prediction'}
@@ -465,6 +468,14 @@ add(1+4.4+1.9,wrapB('book',bk,[1.95,5.4,92]));
 let st=box(13.4,5.4,1.4,1.4,24,colOf('--proj'))+box(13.25,5.25,1.7,1.7,4,rawCol('#fff',shade('--wish',0),shade('--wish',-20)),24);
 {const [sx,sy]=P(14.1,6.1,30); st+=`<g><rect x="${sx-38}" y="${sy-54}" width="40" height="22" rx="8" fill="#ff6b57" stroke="var(--art)" stroke-width="1.6"/><text x="${sx-18}" y="${sy-38}" text-anchor="middle" font-size="11" fill="#fff">★☆☆</text><rect x="${sx+2}" y="${sy-70}" width="40" height="22" rx="8" fill="#39d98a" stroke="var(--art)" stroke-width="1.6"/><text x="${sx+22}" y="${sy-54}" text-anchor="middle" font-size="11" fill="#1f1b2e">★★★</text></g>`;}
 add(13.4+5.4+1.4,wrapB('senti',st,[14.1,6.1,58]));
+// Campus marketplace stall: striped awning, price-tag sign, green QA check
+let mk=box(13.3,8.1,1.5,1.3,22,colOf('--proj'))+windows(13.3,8.1,1.5,1.3,22,1,0,.5);
+{const st=['#ff6b57','#fff']; for(let k=0;k<6;k++){ const y0=8.1+k*1.3/6, y1=y0+1.3/6; mk+=poly([P(14.8,y0,26),P(14.8,y1,26),P(15.25,y1,17),P(15.25,y0,17)],st[k%2]); }
+ for(let k=0;k<5;k++){ const x0=13.3+k*.3, x1=x0+.3; mk+=poly([P(x0,9.4,26),P(x1,9.4,26),P(x1,9.85,17),P(x0,9.85,17)],st[(k+1)%2]); }
+ mk+=box(13.25,8.05,1.6,1.4,4,rawCol('#fff',shade('--wish',0),shade('--wish',-20)),22);
+ const [tx,ty]=P(14.05,8.75,26); mk+=`<path d="M${tx} ${ty} v-10" stroke="var(--art)" stroke-width="2.5"/><path d="M${tx-20} ${ty-34} h30 l10 12 -10 12 h-30z" fill="#ffd23f" stroke="var(--art)" stroke-width="2" stroke-linejoin="round"/><circle cx="${tx+12}" cy="${ty-22}" r="2.6" fill="var(--art)"/><text x="${tx-6}" y="${ty-17}" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="13" fill="var(--art)">$</text>`;
+ const [cx,cy]=P(13.35,9.25,26); mk+=`<circle cx="${cx}" cy="${cy-6}" r="9" fill="#39d98a" stroke="var(--art)" stroke-width="1.6"/><path d="M${cx-4} ${cy-6} l3 3 6 -7" stroke="var(--art)" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;}
+add(13.3+8.1+1.5,wrapB('market',mk,[14.6,8.75,56]));
 
 // Wish tower with rooftop KPI billboard
 let ws=box(2,11,2.3,2.3,126,colOf('--wish'))+windows(2,11,2.3,2.3,126,7);
