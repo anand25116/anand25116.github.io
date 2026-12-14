@@ -220,7 +220,7 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
 .key button:hover,.dn:hover,nav a:hover{transform:translateY(-2px)}
 .lst button:hover{transform:translateX(3px)}
 .ill .float{will-change:transform}
-@media (prefers-reduced-motion:reduce){ *,::view-transition-group(*){animation:none!important;transition:none!important;scroll-behavior:auto!important} .reveal{opacity:1;transform:none} .intro h1 .u{background-size:100% 100%} }
+@media (prefers-reduced-motion:reduce){ .cloud,.float,.armj{animation:none!important} html{scroll-behavior:auto} }
 </style>
 </head>
 <body>
@@ -308,7 +308,8 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Reduced-motion: keep the gentle fades, colour shifts and data flow; only the looping drift/bob/swing stop (see CSS).
+const reduce=false;
 const now=new Date(); const nowM=now.getFullYear()*12+now.getMonth();
 const mi=s=>{const [y,m]=s.split('-').map(Number);return y*12+m-1};
 const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
