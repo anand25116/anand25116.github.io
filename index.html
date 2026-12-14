@@ -246,7 +246,7 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
   <div class="wrap">
     <header class="top">
       <a class="logo" href="#">Anand Patel</a>
-      <nav><button type="button" id="dn" class="dn" aria-label="Switch between day and night town">🌙 Night</button><a href="#town">Town</a><a href="#demo">Demo</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
+      <nav><button type="button" id="dn" class="dn" aria-label="Switch between day and night town">🌙 Night</button><a href="#town">Town</a><a href="projects/">Projects</a><a href="#demo">Demo</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
     </header>
     <div class="intro">
       <h1>I build the <span class="u">plumbing</span> behind the dashboards.</h1>
@@ -321,6 +321,7 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
 <footer><span>© <span id="y">2026</span> Anand Patel</span><span>Every building drawn by hand in SVG. Try dark mode for the night town.</span></footer>
 </main>
 
+<script src="town-data.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -333,49 +334,6 @@ const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec
 const fm=s=>{const m=mi(s);return MN[m%12]+' '+Math.floor(m/12)};
 
 /* =============== data =============== */
-const SKN={sql:'SQL',py:'Python',etl:'Pipelines & ETL',dbt:'dbt & DuckDB',dq:'Data quality & tests',ci:'GitHub Actions',rt:'Streaming',pbi:'Power BI',ml:'ML & NLP',req:'Stakeholders',app:'Web apps',wri:'Technical writing'};
-const IT={
- ipo:{k:'job',n:'Data Engineer',org:'Rutgers Institutional Planning & Operations',sh:'Rutgers IP&O',s:'2026-04',e:null,c:'--ipo',sk:['sql','py','pbi','etl','dq','req','wri'],
-   p:['I work with utility managers and engineering stakeholders to document how project and infrastructure data moves, then build the SQL data models and integration workflows that consolidate it across enterprise systems, so the reports agree with each other.'],
-   dash:'ipo'},
- cbim:{k:'job',n:'Research Assistant',org:'Computational Biomedicine Imaging & Modeling lab, Rutgers',sh:'CBIM lab',s:'2025-08',e:'2026-03',c:'--cbim',sk:['etl','rt'],
-   p:['Robotic rehabilitation research. I designed the server-based architecture and real-time data pipelines that synchronize high-frequency telemetry from the rehab robots (torque, force and kinematic signals) for experimental analysis.'],
-   dash:'cbim'},
- wish:{k:'job',n:'Data Analyst',org:'Wish Technologies LLP',sh:'Wish Technologies',s:'2025-01',e:'2025-07',c:'--wish',sk:['sql','py','pbi','etl','req'],
-   p:['Recurring reporting was eating hours, so I automated the multi-source SQL and CSV workflows behind it. I built Power BI dashboards on customer behaviour, product usage and operations, and turned patterns from customer and operational records into recommendations for client teams.'],
-   dash:'wish'},
- up:{k:'job',n:'Data Analyst Intern',org:'Upstackers Technologies',sh:'Upstackers',s:'2024-06',e:'2024-07',c:'--up',sk:['sql','dq'],
-   p:['I reconciled Odoo ERP data across 8–10 tables so finance, operations and inventory reports stopped disagreeing, using SQL queries and Excel validation checks. The demo below this town is a tiny version of that job.'],
-   dash:'up'},
- senti:{k:'proj',n:'Live review sentiment',org:'Rutgers project with Anish Shirodkar and Santanu Agarwal',sh:'Sentiment stand',w:'Rutgers',c:'--proj',sk:['py','ml','rt','etl','dq','dbt','ci'],url:'https://github.com/anand25116/Real_time_analysis_and_Sentiment_detection',page:'projects/review-stream/',
-   p:['A streaming pipeline that replays 1.2 million real Amazon Electronics reviews through Kafka (Redpanda), scores each one as it lands, builds weekly windows by event time with a watermark for late reviews, and raises an alert when a product\'s complaints spike. Results, offsets and window state commit in one transaction, so a crash never double-counts. It grew out of a Rutgers project comparing logistic regression with DistilBERT and RoBERTa.'],
-   fact:['1.2M','reviews streamed'],fact2:['8/8','data checks every run'],stack:'Python · Kafka · scikit-learn · DuckDB · GitHub Actions'},
- mise:{k:'proj',n:'Mise en Place',org:'Data pipeline project · grew out of VennPlate, HackRU 2025',sh:'Mise en Place kitchen',w:'data pipeline',c:'--proj',sk:['py','sql','etl','dq','dbt','ci'],url:'https://github.com/anand25116/mise-en-place',page:'projects/mise-en-place/',
-   p:['Turns 32,719 free-text recipes into allergen and diet labels you can test, then plans a week of dinners the whole family can eat. Ingredient lines land raw in bronze and get parsed in silver. Then dbt on DuckDB tags them with rules kept in a seed file and runs 15 data tests on every build. The tests caught a roast chicken labelled vegetarian and flour tortillas labelled wheat-free. It started as VennPlate, our HackRU 2025 app, and this is the data-first rebuild. The three bowls on the sign are bronze, silver and gold.'],
-   fact:['32.7k','recipes parsed and tagged'],fact2:['15','data tests every run'],stack:'Python · SQL · dbt · DuckDB · GitHub Actions'},
- book:{k:'proj',n:'BookScout',org:'Side project',sh:'BookScout library',w:'side project',c:'--proj',sk:['py','ml','app','dq','etl'],url:'https://github.com/anand25116/BookScout',
-   p:['A book recommender: TF-IDF and cosine similarity over descriptions and genres, metadata from Google Books with a Wikipedia fallback, and zero-shot genre tagging with BART-MNLI. It has its own scripts for cleaning malformed CSV rows, because of course it does.'],
-   fact:['0-shot','genre tagging'],fact2:['2','metadata sources'],stack:'Flask · Pandas · Hugging Face · Chart.js'},
- nyc:{k:'proj',n:'NYC collisions',org:'Data pipeline project',sh:'NYC crossing',w:'data pipeline',c:'--proj',sk:['py','sql','etl','dq','dbt','ci'],url:'https://github.com/anand25116/NYC-collisions',page:'projects/nyc-collisions/',
-   p:['Every police-reported crash in New York since 2018, pulled from NYC Open Data by an incremental pipeline: a watermark plus a 30-day lookback catches crashes amended after the fact, raw pages land in a bronze parquet layer, and dbt on DuckDB dedupes, cleans and models them with tests on every run. A weekly GitHub Actions job refreshes it. Hence the little fender-bender at this crossing.'],
-   fact:['1M+','crashes processed'],fact2:['weekly','refresh, tested every run'],stack:'Python · SQL · dbt · DuckDB · GitHub Actions'},
- lake:{k:'hub',n:'Data lakehouse',org:'The pattern the whole town runs on',sh:'data lakehouse',c:'--water',sk:['sql','etl','dq','dbt','pbi','ml'],
-   p:['Raw data from every job lands in the lake first. It gets cleaned and conformed on the way up, and only the modelled top layer is served. The same tables feed dashboards for people and features for ML models, which is where data work is heading.','This one is a drawing of how I think about the stack, not a single system I built. Click the jobs around it to see the real work.']},
- commit:{k:'proj',n:'Commitment Issues',org:'Rutgers NLP (CS533) with Ethan Nguyen and Santanu Agarwal',sh:'Commit cottage',w:'Rutgers',c:'--proj',sk:['py','ml','etl'],url:'https://github.com/anand25116/commitment-issues',page:'projects/commitment-issues/',
-   p:['Reads a git commit message and guesses what kind of change it is: fix, feature, docs, test, refactor or chore. We pulled 60,310 labelled commits out of the 1.17 million in CommitBench and compared TF-IDF with fine-tuned CodeBERT. Later I rebuilt the pipeline from scratch and found that also reading which files a commit touched beats CodeBERT with a model that trains in about a minute. The cat lives here because GitHub\'s mascot is a cat.'],
-   fact:['73.7%','accuracy, message + changed files'],fact2:['60k','labelled commits'],stack:'Python · scikit-learn · CodeBERT · Hugging Face · pandas'},
- wiki:{k:'proj',n:'Wikipedia: Data stream mining',org:'Rutgers Robotics & Society, individual assignment · editing as Anand2520031',sh:'Flight tower',w:'Wikipedia',c:'--proj',sk:['ml','rt','wri'],url:'https://en.wikipedia.org/wiki/Data_stream_mining',urlLabel:'Read the article on Wikipedia ↗',url2:'https://en.wikipedia.org/w/index.php?title=Data_stream_mining&action=history',url2Label:'Revision history ↗',page:'projects/data-stream-mining/',
-   p:['A flight reaches its departure time and a model has to say whether it will land on time, though nobody will know until it lands. That example, from research on delayed labelling (Grzenda et al., 2020), is the problem I set out to explain on Wikipedia: how a model learns from data that keep arriving, why the answer often comes later, and how to judge a prediction fairly when it does.',
-      'I expanded the existing Data stream mining article (I didn\'t create it, and the methods belong to the researchers I cite). I added a "Learning from data streams" section with three parts: learning methods, with a worked Hoeffding tree example; delayed and partial labels; and evaluation that scores the prediction saved at the time, not one asked again later. I also rewrote the River library entry in neutral language and pointed it at its journal paper.',
-      'The tower watches the plane that hasn\'t landed yet. Its label is still on the way.'],
-   fact:['9','revisions I saved, Nov–Dec 2026'],fact2:['3','new subsections, every claim cited'],stack:'Wikipedia · sourced technical writing · stream learning'},
- market:{k:'proj',n:'Campus Marketplace',org:'Rutgers Software Engineering, Group 13 (7 students)',sh:'Market stall',w:'Rutgers',c:'--proj',sk:['app','dq','ci'],url:'https://github.com/anand25116/campus-marketplace',page:'projects/campus-marketplace/',
-   p:['A buy-and-sell site for Rutgers students only: Next.js on Vercel, an Express and Socket.IO API on Render, MongoDB Atlas and Cloudinary. I owned deployment, QA and new-message notifications, so I\'m the one who made sure seven people\'s branches ran as one live app. The stall sells textbooks and mini fridges.'],
-   fact:['203','API tests passing'],fact2:['4','cloud services in production'],stack:'Next.js · Express · Socket.IO · MongoDB Atlas · Vercel · Render · GitHub Actions'},
- aci:{k:'proj',n:'ACI regime shifts',org:'Rutgers ML II project with Anish Shirodkar and Santanu Agarwal',sh:'Forecast station',w:'Rutgers',c:'--proj',sk:['py','ml','etl'],url:'https://github.com/Anish0104/Aci-regime-shifts',page:'projects/aci-regime-shifts/',
-   p:['When a time series suddenly changes, a forecaster\'s 90% prediction intervals quietly stop being 90%. We measured how fast Adaptive Conformal Inference wins that coverage back, and what it costs in interval width, across synthetic data, Portuguese electricity load and Italy\'s COVID lockdown. I owned the data side: the loaders, the controlled shift injection, the severity scaling fix and the Chronos forecast pipeline (525,700 GPU forecasts). The station on the hill watches the weather change.'],
-   fact:['90%','coverage won back after a shift'],fact2:['425','configurations × 5 seeds'],stack:'Python · PyTorch · Chronos · pandas · conformal prediction'}
-};
 const months=i=>(i.e?mi(i.e):nowM)-mi(i.s)+1;
 
 /* =============== iso engine =============== */
@@ -707,6 +665,9 @@ document.addEventListener('click',e=>{
 });
 $('city').addEventListener('keydown',e=>{ const b=e.target.closest('.bld'); if(b&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); open(b.dataset.id); }});
 open(null);
+/* =============== deep link from the projects page: #town-<id> =============== */
+{const m=location.hash.match(/^#town-([a-z]+)$/); if(m&&IT[m[1]]){ open(m[1]); requestAnimationFrame(()=>$('town').scrollIntoView()); }}
+
 {const t=$('tscroll'); if(t.scrollWidth>t.clientWidth) t.scrollLeft=(t.scrollWidth-t.clientWidth)/2;}
 
 

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projects · Anand Patel</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="description" content="Anand Patel's projects: data pipelines, streaming, NLP, forecasting, a web app and a Wikipedia article, each with an interactive page.">
+<meta property="og:title" content="Projects · Anand Patel">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>try{const t=localStorage.getItem('town-theme'); if(t) document.documentElement.dataset.theme=t;}catch(e){}</script>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f5f8fc; --panel:#ffffff; --ink:#1f1b2e; --ink2:#55607a; --line:#dde5ef; --grid:#e9eef5;
+  --ipo:#3a5bff; --up:#ffb627; --proj:#a58bff; --ok:#14b89a; --warn:#ff6b57;
+  --sky:#dcecff; --sky2:#f2f8ff; --grass:#bfe6a5; --art:#1f1b2e; --glass:#bfe3ff;
+  --add:#3a5bff; --del:#ff6b57;
+  --disp:"Bricolage Grotesque",system-ui,sans-serif; --sans:"Plus Jakarta Sans",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme=light])){ color-scheme:dark; --bg:#0b1422; --panel:#13202f; --ink:#eef3fb; --ink2:#9fb0c8; --line:#223349; --grid:#1a2a3d;
+    --ipo:#5f7dff; --proj:#9887ef; --ok:#10a88c; --warn:#f2604c; --sky:#132a45; --sky2:#0f1d33; --grass:#3d6b4a; --art:#0a111c; --glass:#5a86b3; --add:#6b86ff; --del:#f2604c; }
+}
+:root[data-theme=dark]{ color-scheme:dark; --bg:#0b1422; --panel:#13202f; --ink:#eef3fb; --ink2:#9fb0c8; --line:#223349; --grid:#1a2a3d;
+  --ipo:#5f7dff; --proj:#9887ef; --ok:#10a88c; --warn:#f2604c; --sky:#132a45; --sky2:#0f1d33; --grass:#3d6b4a; --art:#0a111c; --glass:#5a86b3; --add:#6b86ff; --del:#f2604c; }
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16.5px/1.6 var(--sans)}
+a{color:inherit;text-underline-offset:3px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--ipo);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 0}
+.logo{font:800 22px var(--disp);text-decoration:none;letter-spacing:-.02em}
+.pill{font:600 14px var(--sans);text-decoration:none;padding:8px 14px;border-radius:99px;border:2px solid var(--ink);background:var(--panel);display:inline-flex;gap:6px;align-items:center;min-height:40px;transition:transform .25s}
+.pill:hover{background:var(--up);color:#1f1b2e;transform:translateY(-2px)}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+
+
+header.hero{padding:28px 0 6px}
+.tag{font:600 13px var(--mono);color:var(--ink2)}
+h1{font:800 clamp(40px,6vw,68px)/1 var(--disp);letter-spacing:-.035em;margin:8px 0 14px}
+h1 .u{background:linear-gradient(transparent 62%,color-mix(in srgb,var(--up) 70%,transparent) 62%)}
+.lede{font-size:19px;color:var(--ink2);max-width:62ch;margin:0 0 8px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:22px 0 6px}
+.filters .lbl{font:600 13px var(--mono);color:var(--ink2);margin-right:4px}
+.chip{font:600 14px var(--sans);min-height:40px;padding:0 14px;border-radius:99px;border:2px solid var(--ink);background:var(--panel);transition:transform .2s}
+.chip:hover{transform:translateY(-1px)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.count{font:600 13px var(--mono);color:var(--ink2);margin:6px 0 16px;min-height:1.4em}
+.pgrid{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));padding-bottom:30px}
+.pc{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:2px solid var(--ink);border-radius:20px;box-shadow:5px 5px 0 var(--ink);padding:18px;transition:transform .25s,box-shadow .25s,opacity .3s}
+.pc:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink)}
+.pc[hidden]{display:none}
+.pc .pw{font:600 12.5px var(--mono);color:var(--ink2)}
+.pc h2{font:800 24px/1.1 var(--disp);margin:0;letter-spacing:-.01em}
+.pc p{margin:0;color:var(--ink2);font-size:15.5px;line-height:1.5}
+.pc .pf{display:flex;align-items:baseline;gap:8px;border-top:2px dashed var(--line);padding-top:10px;margin-top:auto}
+.pc .pf b{font:800 26px var(--disp)}.pc .pf span{font-size:14px;color:var(--ink2)}
+.pc .ps{font:500 12.5px var(--mono);color:var(--ink2)}
+.pc .pl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pc .pl a{font:700 14px var(--sans);min-height:40px;padding:0 14px;border-radius:99px;border:2px solid var(--ink);background:var(--panel);display:inline-flex;align-items:center;text-decoration:none}
+.pc .pl a.go{background:var(--up);color:#1f1b2e}
+.pc .pl a:hover{background:var(--line)}.pc .pl a.go:hover{background:var(--up);filter:brightness(1.05)}
+.pc .pl a.tw{border:0;padding:0 4px;text-decoration:underline;font-weight:600}
+footer{border-top:2px solid var(--line);margin-top:20px;padding:20px 0 40px;color:var(--ink2);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+
+/* town artwork on the cards: same classes and colours as the town */
+:root{--tint:#0b1a33;--night:0;--win:#e4f4ff;--winoff:#bcd6ea;--cbim:#14b89a;--wish:#ff6b57;--road:#4a4560;--ml:#ff5fa2;--grass2:#a5d48c;--soil:#9b7a5b;--soil2:#7d5f45}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme=light])){--night:1;--win:#ffcf73;--winoff:#1d2a3d;--road:#2a3243;--grass2:#2f573b;--soil:#5a4a3c;--soil2:#45382d}}
+:root[data-theme=dark]{--night:1;--win:#ffcf73;--winoff:#1d2a3d;--road:#2a3243;--grass2:#2f573b;--soil:#5a4a3c;--soil2:#45382d}
+.face{stroke:var(--art);stroke-width:1.5;stroke-linejoin:round}
+.tint{fill:var(--tint);opacity:calc(var(--night)*.42);pointer-events:none}
+.shadeL{fill:url(#fadeDown);pointer-events:none}
+.win{fill:var(--win);stroke:var(--art);stroke-width:.7}.win.off{fill:var(--winoff)}
+.pc .art{margin:-18px -18px 4px;border-radius:18px 18px 0 0;border-bottom:2px solid var(--ink);background:linear-gradient(180deg,var(--sky),var(--sky2));height:190px;overflow:hidden;position:relative}
+.pc .art svg{width:100%;height:100%;display:block}
+.pc .art .bodyg{transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.pc:hover .art .bodyg{transform:translateY(-6px)}
+.pc .art .cl{animation:drift 26s linear infinite}
+@keyframes drift{from{transform:translateX(-60px)}to{transform:translateX(420px)}}
+.art .steam circle{animation:steam 3.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.art .steam circle:nth-child(2){animation-delay:-1.2s}.art .steam circle:nth-child(3){animation-delay:-2.4s}
+.vane{transform-box:view-box;animation:vane 5s ease-in-out infinite alternate}
+.catw{animation:catw 14s linear infinite}.catf{transform-box:fill-box;transform-origin:center;animation:catf 14s steps(1) infinite}.catb{animation:catb .5s ease-in-out infinite alternate}
+@keyframes catw{0%,6%{transform:translate(0,0)}44%,56%{transform:translate(var(--cdx),var(--cdy))}94%,100%{transform:translate(0,0)}}
+@keyframes catf{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}}
+@keyframes catb{to{transform:translateY(-1.5px)}}
+@keyframes vane{0%{transform:rotate(-6deg)}60%{transform:rotate(-6deg)}70%{transform:rotate(14deg)}100%{transform:rotate(10deg)}}
+.wkplane{animation:wkfly 14s ease-in-out infinite}
+@keyframes wkfly{0%{transform:translate(0,0);opacity:0}4%{opacity:1}12%{transform:translate(26px,-10px)}24%{transform:translate(44px,4px)}36%{transform:translate(20px,16px)}48%{transform:translate(0,0)}60%{transform:translate(26px,-10px)}70%{transform:translate(40px,6px)}84%{transform:translate(var(--lx),var(--ly));opacity:1}88%,100%{transform:translate(var(--lx),var(--ly));opacity:0}}
+.wkq{animation:wkq 14s steps(1) infinite}.wkok{animation:wkok 14s steps(1) infinite}
+@keyframes wkq{0%,85%{opacity:1}86%,100%{opacity:0}}@keyframes wkok{0%,85%{opacity:0}86%,100%{opacity:1}}
+.blink{animation:blink 1.6s steps(1) infinite}
+@keyframes blink{50%{opacity:.2}}
+@keyframes steam{0%,100%{transform:translateY(0) scale(.9);opacity:.5}50%{transform:translateY(-4px) scale(1.1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.vane,.catw,.catf,.catb,.wkplane,.wkq,.wkok,.blink,.art .steam circle,.pc .art .cl{animation:none!important}.wkok{opacity:0}.pc .art .bodyg{transition:none}}
+@media (max-width:600px){.filters{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;margin-right:-20px;padding-right:20px}.chip{flex:none}.filters .lbl{flex:none}}
+@media (prefers-reduced-motion:reduce){.pc,.chip,.pill{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="logo" href="../">Anand Patel</a>
+    <div class="pills">
+      <a class="pill" href="../">← back to the town</a>
+      <a class="pill" href="https://github.com/anand25116">GitHub ↗</a>
+    </div>
+  </div>
+  <header class="hero">
+    <span class="tag">projects · the buildings around the town</span>
+    <h1>The <span class="u">projects</span> around town</h1>
+    <p class="lede">Pipelines, streaming, NLP, forecasting, a web app and one Wikipedia article. Most have an interactive page with the real data behind them. Pick a skill to filter.</p>
+  </header>
+  <div class="filters" id="filters" role="group" aria-label="Filter projects by skill"><span class="lbl">Filter:</span></div>
+  <p class="count" id="count" aria-live="polite"></p>
+  <main class="pgrid" id="pgrid"></main>
+  <footer><span>Anand Patel · data engineer</span><a href="../">← back to the town</a></footer>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter><linearGradient id="fadeDown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient></defs></svg>
+<script src="../town-data.js"></script>
+<script src="art.js"></script>
+<script>
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ids=Object.keys(IT).filter(id=>IT[id].k=='proj').sort((a,b)=>(!!IT[b].page)-(!!IT[a].page));
+const artOf=(id,k)=>{const a=typeof ART!='undefined'&&ART[id]; if(!a) return '<div class="art" aria-hidden="true"></div>';
+  const [x,y,w,h]=a.vb, cx=x+w/2, by=y+h, pw=Math.max(w*1.3,150), ph=pw/2, cy=by+6-ph/2, pad=26, W=Math.max(pw+2*pad,(h+ph/2+40)*1.75), top=y-24, H=by+16+10-top;
+  const vx=cx-W/2, plot=`${cx-pw/2},${cy} ${cx},${cy-ph/2} ${cx+pw/2},${cy} ${cx},${cy+ph/2}`;
+  const side=`<polygon points="${cx-pw/2},${cy} ${cx},${cy+ph/2} ${cx},${cy+ph/2+10} ${cx-pw/2},${cy+10}" fill="var(--soil)" stroke="var(--art)" stroke-width="1.5"/><polygon points="${cx},${cy+ph/2} ${cx+pw/2},${cy} ${cx+pw/2},${cy+10} ${cx},${cy+ph/2+10}" fill="var(--soil2)" stroke="var(--art)" stroke-width="1.5"/>`;
+  const cloud=`<g class="cl" style="animation-delay:${-k*4}s"><path transform="translate(${vx+20} ${top+18}) scale(.6)" d="M0 30 q0 -22 26 -20 q8 -20 34 -12 q24 -10 30 14 q22 2 18 18z" fill="var(--panel)" stroke="var(--art)" stroke-width="2.4"/></g>`;
+  return `<div class="art" aria-hidden="true"><svg viewBox="${vx.toFixed(1)} ${top.toFixed(1)} ${W.toFixed(1)} ${H.toFixed(1)}" preserveAspectRatio="xMidYMax meet">${cloud}${side}<polygon points="${plot}" fill="var(--grass)" stroke="var(--art)" stroke-width="1.5"/><g class="bodyg">${a.svg}</g></svg></div>`;};
+const fix=u=>/^https?:/.test(u)?u:'../'+u;
+document.getElementById('pgrid').innerHTML=ids.map(id=>{const i=IT[id]; const code=i.urlLabel||(/github\.com/.test(i.url)?'Code on GitHub ↗':'Link ↗');
+  return `<article class="pc" data-id="${id}">${artOf(id,ids.indexOf(id))}<span class="pw">${esc(i.org)}</span><h2>${esc(i.n)}</h2><p>${esc(TAG[id]||'')}</p>`+
+   `<div class="pf"><b>${esc(i.fact[0])}</b><span>${esc(i.fact[1])}</span></div><span class="ps">${esc(i.stack)}</span>`+
+   `<div class="pl">${i.page?`<a class="go" href="${fix(i.page)}">Interactive page →</a>`:''}<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(code)}</a><a class="tw" href="../#town-${id}">Show in town</a></div></article>`;}).join('');
+const used=Object.keys(SKN).filter(k=>ids.some(id=>IT[id].sk.includes(k)));
+const F=document.getElementById('filters');
+F.insertAdjacentHTML('beforeend',`<button class="chip" type="button" data-k="" aria-pressed="true">All</button>`+used.map(k=>`<button class="chip" type="button" data-k="${k}" aria-pressed="false">${esc(SKN[k])}</button>`).join(''));
+function show(k){ let n=0; document.querySelectorAll('.pc').forEach(c=>{const on=!k||IT[c.dataset.id].sk.includes(k); c.hidden=!on; n+=on;});
+  F.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+  document.getElementById('count').textContent=k?`${SKN[k]}: ${n} of ${ids.length} projects`:`${ids.length} projects`; }
+F.addEventListener('click',e=>{const b=e.target.closest('.chip'); if(b) show(b.dataset.k);});
+show('');
+</script>
+</body>
+</html>
