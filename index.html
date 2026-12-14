@@ -78,12 +78,12 @@ button:focus-visible,a:focus-visible,.bld:focus-visible{outline:3px solid var(--
 @media (max-width:1000px){ .stage{grid-template-columns:1fr} }
 .town{position:relative}
 .tscroll{overflow-x:auto;overflow-y:hidden;padding-top:36px;contain:paint;-webkit-overflow-scrolling:touch}
-.town svg{display:block;width:100%;min-width:760px;height:auto;overflow:visible}
+.town svg{display:block;width:100%;min-width:940px;height:auto;overflow:visible}
 .bld{cursor:pointer;transition:opacity .35s,filter .35s}
 .bld:hover .face,.bld.sel .face{filter:brightness(1.08)}
 .bld.dim{opacity:.22;filter:grayscale(.7)}
 .pin rect{fill:var(--panel);stroke:var(--ink);stroke-width:2}
-.pin text{font:700 17px var(--disp);fill:var(--ink)}
+.pin text{font:700 19px var(--disp);fill:var(--ink)}
 .bld.sel .pin rect{fill:var(--ink)}.bld.sel .pin text{fill:var(--panel)}
 .face{stroke:var(--art);stroke-width:1.5;stroke-linejoin:round}
 .tint{fill:var(--tint);opacity:calc(var(--night)*.42);pointer-events:none}
@@ -258,7 +258,7 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
     <div class="stage" id="town">
       <div class="town">
         <span class="hint">tap a building ↓</span>
-        <div class="tscroll" id="tscroll"><svg id="city" viewBox="-540 -70 1080 650" role="img" aria-label="Isometric illustration of a small town. Job buildings: Rutgers IP&amp;O, CBIM lab, Wish Technologies and Upstackers, piped into a central data warehouse that feeds a dashboard billboard. Project buildings: an ACI regime shifts forecast station, a campus marketplace stall, a commit-classifier cottage with a wandering cat, an air-traffic control tower for a Wikipedia article on data stream mining, BookScout, live sentiment newsstand, a Mise en Place kitchen with bronze, silver and gold prep bowls on its sign, and an NYC collisions intersection."></svg></div>
+        <div class="tscroll" id="tscroll"><svg id="city" viewBox="-680 -80 1360 780" role="img" aria-label="Isometric illustration of a small town. Job buildings: Rutgers IP&amp;O, CBIM lab, Wish Technologies and Upstackers, piped into a central data warehouse that feeds a dashboard billboard. Project buildings: an ACI regime shifts forecast station, a campus marketplace stall, a commit-classifier cottage with a wandering cat, an air-traffic control tower for a Wikipedia article on data stream mining, BookScout, live sentiment newsstand, a Mise en Place kitchen with bronze, silver and gold prep bowls on its sign, and an NYC collisions intersection."></svg></div>
         <div class="key" id="key" role="group" aria-label="Light up buildings by skill"><span class="lbl">Map key: where I used</span></div>
         <div class="kmsg" id="kmsg" aria-live="polite"></div>
       </div>
@@ -381,7 +381,8 @@ const months=i=>(i.e?mi(i.e):nowM)-mi(i.s)+1;
 /* =============== iso engine =============== */
 const LITE=matchMedia('(pointer:coarse), (max-width:900px)').matches;
 const TW=64, TH=32;
-const P=(x,y,z=0)=>[(x-y)*TW/2,(x+y)*TH/2-z];
+let OX=0,OY=0; const at=(x=0,y=0)=>{OX=x;OY=y;};
+const P=(x,y,z=0)=>[((x+OX)-(y+OY))*TW/2,((x+OX)+(y+OY))*TH/2-z];
 const pts=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
 const poly=(a,fill,cls='face',extra='')=>`<polygon class="${cls}" points="${pts(a)}" style="fill:${fill}" ${extra}/>`;
 const shade=(v,amt)=>`color-mix(in srgb,color-mix(in srgb,var(${v}) ${100-Math.abs(amt)}%,${amt>0?'#fff':'#000'}),var(--tint) calc(var(--night)*28%))`;
@@ -411,7 +412,7 @@ function cyl(gx,gy,rx,ry,h,col,z0=0,extra=''){
   return `<path class="face" style="fill:${col.l}" d="M${cx-rx} ${cy} L${cx-rx} ${cy-h} A${rx} ${ry} 0 0 0 ${cx+rx} ${cy-h} L${cx+rx} ${cy} A${rx} ${ry} 0 0 1 ${cx-rx} ${cy}Z"/>`+
     `<ellipse class="face" cx="${cx}" cy="${cy-h}" rx="${rx}" ry="${ry}" style="fill:${col.t}"/>`+extra;
 }
-const pin=(x,y,z,label)=>{ const [px,py]=P(x,y,z); const w=label.length*9.4+30;
+const pin=(x,y,z,label)=>{ const [px,py]=P(x,y,z); const w=label.length*10.4+32;
   return `<g class="pin"><path d="M${px} ${py} v-14" stroke="var(--art)" stroke-width="2"/><rect x="${px-w/2}" y="${py-50}" width="${w}" height="36" rx="18"/><text x="${px}" y="${py-26}" text-anchor="middle">${esc(label)}</text></g>`; };
 function tree(x,y,s=1){
   const [px,py]=P(x,y);
@@ -420,85 +421,89 @@ function tree(x,y,s=1){
 
 /* =============== town =============== */
 const parts=[]; // {o:depth, s:svg}
-const add=(o,s)=>parts.push({o,s});
+const add=(o,s)=>parts.push({o:o+OX+OY,s}); const addFlat=(o,s)=>parts.push({o,s});
+const N=20; // ground is N×N tiles. Open plot kept clear for the next project (finance platform): x 10.8–13.8, y 0.6–3.4, between the forecast station and the CBIM lab.
+const OFF={ipo:[1,.5],aci:[2,.4],cbim:[3.2,.6],wiki:[3.9,1.2],book:[.2,1.6],senti:[3.6,2],market:[3.9,2.6],nyc:[1.2,1.8],wish:[.3,3.4],up:[3.6,3.4],commit:[2.4,3.8],mise:[1.2,3.9],lake:[2,2]};
 const wrapB=(id,inner,pinXYZ)=>`<g class="bld" id="b-${id}" data-id="${id}" tabindex="0" role="button" aria-label="${esc(IT[id].sh)}: open details"><g class="bodyg">${inner}</g>${pinXYZ?pin(...pinXYZ,IT[id].sh):''}</g>`;
 
 // ground
-let ground=box(0,0,16,16,18,rawCol('var(--grass)','var(--soil)','var(--soil2)'),-18);
-for(let i=1;i<16;i++){ ground+=`<path d="M${P(i,0)} L${P(i,16)}" stroke="var(--grass2)" stroke-width="1" opacity=".6"/><path d="M${P(0,i)} L${P(16,i)}" stroke="var(--grass2)" stroke-width="1" opacity=".6"/>`; }
-{const T=[P(0,0,0),P(16,0,0),P(16,16,0),P(0,16,0)]; ground+=`<polygon points="${pts(T)}" fill="url(#grainP)" opacity=".9"/>`;
+let ground=box(0,0,N,N,18,rawCol('var(--grass)','var(--soil)','var(--soil2)'),-18);
+for(let i=1;i<N;i++){ ground+=`<path d="M${P(i,0)} L${P(i,N)}" stroke="var(--grass2)" stroke-width="1" opacity=".6"/><path d="M${P(0,i)} L${P(N,i)}" stroke="var(--grass2)" stroke-width="1" opacity=".6"/>`; }
+{const T=[P(0,0,0),P(N,0,0),P(N,N,0),P(0,N,0)]; ground+=`<polygon points="${pts(T)}" fill="url(#grainP)" opacity=".9"/>`;
  let sd=11; const rnd=()=>{sd=(sd*9301+49297)%233280; return sd/233280;};
- for(let k=0;k<170;k++){ const [tx,ty]=P(rnd()*16,rnd()*16,0); ground+=`<path d="M${(tx-3).toFixed(1)} ${ty.toFixed(1)} l2 -5 1 5 2 -4 1 4" fill="none" stroke="var(--grass2)" stroke-width="1.2" stroke-linecap="round"/>`; }
- for(let k=1;k<3;k++){ ground+=`<path d="M${P(0,16,-k*6)} L${P(16,16,-k*6)} L${P(16,0,-k*6)}" fill="none" stroke="var(--soil2)" stroke-width="1.2" opacity=".7"/>`; }}
+ for(let k=0;k<260;k++){ const [tx,ty]=P(rnd()*N,rnd()*N,0); ground+=`<path d="M${(tx-3).toFixed(1)} ${ty.toFixed(1)} l2 -5 1 5 2 -4 1 4" fill="none" stroke="var(--grass2)" stroke-width="1.2" stroke-linecap="round"/>`; }
+ for(let k=1;k<3;k++){ ground+=`<path d="M${P(0,N,-k*6)} L${P(N,N,-k*6)} L${P(N,0,-k*6)}" fill="none" stroke="var(--soil2)" stroke-width="1.2" opacity=".7"/>`; }}
 // plaza under warehouse + dashboard
-ground+=poly([P(6.2,6.2),P(10.2,6.2),P(10.2,14.6),P(6.2,14.6)],'color-mix(in srgb,var(--grass) 55%,color-mix(in srgb,#d9cbb8,var(--tint) calc(var(--night)*70%)))','face');
+at(...OFF.lake); ground+=poly([P(6.2,6.2),P(10.2,6.2),P(10.2,14.6),P(6.2,14.6)],'color-mix(in srgb,var(--grass) 55%,color-mix(in srgb,#d9cbb8,var(--tint) calc(var(--night)*70%)))','face'); at();
 
 // NYC crossing (flat)
-let nyc='';
+at(...OFF.nyc); let nyc='';
 nyc+=poly([P(1.6,8.3),P(4.9,8.3),P(4.9,9.4),P(1.6,9.4)],'var(--road)')+poly([P(2.7,7),P(3.8,7),P(3.8,10.9),P(2.7,10.9)],'var(--road)');
 nyc+=`<path d="M${P(1.8,8.85)} L${P(2.6,8.85)} M${P(3.9,8.85)} L${P(4.8,8.85)} M${P(3.25,7.2)} L${P(3.25,8.2)} M${P(3.25,9.5)} L${P(3.25,10.7)}" stroke="#fff" stroke-width="2" stroke-dasharray="6 6"/>`;
 nyc+=box(2.75,8.45,.55,.35,9,colOf('--wish'),1)+box(3.35,8.55,.35,.55,9,colOf('--ipo'),1);
 const [bx,by]=P(3.32,8.6,14); nyc+=`<path d="M${bx} ${by-10} l3 7 7 -3 -4 7 7 3 -8 2 2 8 -7 -5 -5 6 -1 -8 -8 -1 6 -5 -4 -7 8 2z" fill="#ffd23f" stroke="var(--art)" stroke-width="1.4"/>`;
 const [tx,ty]=P(4.05,8.05); nyc+=`<path d="M${tx} ${ty} v-46" stroke="var(--art)" stroke-width="3"/><rect x="${tx-6}" y="${ty-66}" width="12" height="26" rx="4" fill="var(--art)"/><circle cx="${tx}" cy="${ty-59}" r="3.5" fill="#ff4d4d" class="blink"/><circle cx="${tx}" cy="${ty-48}" r="3.5" fill="#39d98a"/>`;
-add(7.5,wrapB('nyc',nyc,[3.25,8.85,62]));
+addFlat(13,wrapB('nyc',nyc,[3.25,8.85,62])); at();
 
 // pipes (grid paths) from job buildings into warehouse
-const PIPES={ipo:[[5,3],[8,3],[8,6.7]],cbim:[[11,3.6],[9.5,3.6],[9.5,7.6]],wish:[[4.2,12.1],[6.8,12.1],[6.8,8.6]],up:[[11.8,11.8],[9.3,11.8],[9.3,9.1]]};
-const OUTP=[[8.9,8.3],[10.9,8.3]];
-const MLP=[[8.9,7.5],[9.05,7.5],[9.05,4.9],[12.9,4.9],[12.9,6.1],[13.4,6.1]];
+const sh=(p,o)=>[p[0]+o[0],p[1]+o[1]];
+const PIPE0={ipo:[[5,3],[8,6.7]],cbim:[[11,3.6],[9.5,7.6]],wish:[[4.2,12.1],[6.8,8.6]],up:[[11.8,11.8],[9.3,9.1]]};
+const PIPES=Object.fromEntries(Object.entries(PIPE0).map(([id,[a,b]])=>{const s0=sh(a,OFF[id]),e=sh(b,OFF.lake); return [id,[s0,[e[0],s0[1]],e]];}));
+const OUTP=[[8.9,8.3],[10.9,8.3]].map(p=>sh(p,OFF.lake));
+const MLP=(()=>{const L=OFF.lake,S=OFF.senti,a=sh([9.05,7.5],L),z=sh([12.9,6.1],S); return [sh([8.9,7.5],L),a,[a[0],z[1]-1.2],[z[0],z[1]-1.2],z,sh([13.4,6.1],S)];})();
 const pathD=(a,z=4)=>'M'+a.map(p=>P(p[0],p[1],z).map(v=>v.toFixed(1)).join(' ')).join(' L');
 let pipes='';
 Object.entries(PIPES).forEach(([id,a])=>{ pipes+=`<g class="pipe" id="pp-${id}"><path class="pipe" d="${pathD(a)}" stroke="var(--art)" stroke-width="13"/><path class="pipe" d="${pathD(a)}" stroke="var(${IT[id].c})" stroke-width="8"/><path class="pipe" d="${pathD(a)}" stroke="#fff" stroke-width="2" opacity=".45" transform="translate(0 -2)"/><path id="pk-${id}" d="${pathD(a,8)}" fill="none"/></g>`; });
 pipes+=`<g class="pipe"><path class="pipe" d="${pathD(OUTP)}" stroke="var(--art)" stroke-width="13"/><path class="pipe" d="${pathD(OUTP)}" stroke="#7a5cff" stroke-width="8"/><path id="pk-out" d="${pathD(OUTP,8)}" fill="none"/></g>`;
 pipes+=`<g class="pipe" id="pp-ml"><path class="pipe" d="${pathD(MLP)}" stroke="var(--art)" stroke-width="13"/><path class="pipe" d="${pathD(MLP)}" stroke="var(--ml)" stroke-width="8"/><path id="pk-ml" d="${pathD(MLP,8)}" fill="none"/></g>`;
-{const [mx,my]=P(9.05,5.6,6); add(30,`<g class="pin"><rect x="${mx-62}" y="${my-40}" width="124" height="30" rx="15"/><text x="${mx}" y="${my-19}" text-anchor="middle" style="font-size:15px">ML pipe → AI</text></g>`);}
+{const [mx,my]=P(MLP[1][0],(MLP[1][1]+MLP[2][1])/2,6); add(30,`<g class="pin"><rect x="${mx-62}" y="${my-40}" width="124" height="30" rx="15"/><text x="${mx}" y="${my-19}" text-anchor="middle" style="font-size:15px">ML pipe → AI</text></g>`);}
 add(0.5,pipes);
 add(0.6,'<g id="packets"></g>');
 
 // buildings
-// IP&O: campus block + water tower + mini dashboard screen on roof
+at(...OFF.ipo); // IP&O: campus block + water tower + mini dashboard screen on roof
 let ipo=box(2,1.6,3,2.4,62,colOf('--ipo'))+windows(2,1.6,3,2.4,62,3);
 ipo+=box(2.3,1.8,1,.9,10,colOf('--ipo'),62);
 {const [wx,wy]=P(4.1,2.3,62); ipo+=`<path d="M${wx-10} ${wy} l4 -22 M${wx+10} ${wy} l-4 -22" stroke="var(--art)" stroke-width="3"/>`+
   `<path class="face" style="fill:${shade('--ipo',-10)}" d="M${wx-16} ${wy-22} v-22 a16 8 0 0 0 32 0 v22 a16 8 0 0 1 -32 0z"/><ellipse class="face" cx="${wx}" cy="${wy-44}" rx="16" ry="8" style="fill:${shade('--ipo',45)}"/><text x="${wx}" y="${wy-27}" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="10" fill="#fff">RU</text>`;}
-add(2+1.5+1.6+1.2,wrapB('ipo',ipo,[3.5,2.8,98]));
+add(2+1.5+1.6+1.2,wrapB('ipo',ipo,[3.5,2.8,98])); at();
 
-// ACI regime shifts: forecast station with a rooftop interval screen and a weather vane
+at(...OFF.aci); // ACI regime shifts: forecast station with a rooftop interval screen and a weather vane
 let ac=box(6.3,1.4,1.6,1.3,30,colOf('--proj'))+windows(6.3,1.4,1.6,1.3,30,1,0,.55)+box(6.2,1.3,1.8,1.5,4,rawCol('#fff',shade('--cbim',0),shade('--cbim',-20)),30);
 {const S=(y,z)=>P(6.5,y,z); ac+=`<path d="M${S(1.6,34)} L${S(1.6,42)} M${S(2.5,34)} L${S(2.5,42)}" stroke="var(--art)" stroke-width="3"/>`+poly([S(1.4,40),S(2.7,40),S(2.7,74),S(1.4,74)],'var(--ink)')+poly([S(1.48,43),S(2.62,43),S(2.62,71),S(1.48,71)],'#fff');
  const ln=[[1.52,56],[1.7,58],[1.88,55],[2.0,57],[2.06,66],[2.2,64],[2.36,67],[2.58,65]];
  const up=ln.map(([y,z],i)=>S(y,z+(i<4?4:i<6?2:5))), dn=ln.map(([y,z],i)=>S(y,z-(i<4?4:i<6?2:5))).reverse();
  ac+=`<polygon points="${pts(up.concat(dn))}" fill="#7fb2ff" opacity=".55"/><polyline points="${pts(ln.map(([y,z])=>S(y,z)))}" fill="none" stroke="var(--art)" stroke-width="2" stroke-linejoin="round"/><path d="M${S(2.03,45)} L${S(2.03,70)}" stroke="#ff6b57" stroke-width="1.6" stroke-dasharray="3 2"/>`;}
 {const [vx,vy]=P(7.6,2.3,34); ac+=`<path d="M${vx} ${vy} v-30" stroke="var(--art)" stroke-width="2.5"/><g class="vane" style="transform-origin:${vx}px ${vy-30}px"><path d="M${vx-14} ${vy-30} h28" stroke="var(--art)" stroke-width="2.5"/><path d="M${vx+14} ${vy-34} l6 4 -6 4z" fill="var(--art)"/><path d="M${vx-16} ${vy-36} l6 6 -6 6 h-4 l6 -6 -6 -6z" fill="#ff6b57" stroke="var(--art)" stroke-width="1"/></g><path d="M${vx-7} ${vy-22} l7 -4 7 4" fill="none" stroke="var(--art)" stroke-width="1.5"/>`;}
-add(6.3+1.4+1.5,wrapB('aci',ac,[7.1,2.05,92]));
+add(6.3+1.4+1.5,wrapB('aci',ac,[7.1,2.05,92])); at();
 
-// CBIM lab: tall lab + robot arm + antenna rings
+at(...OFF.cbim); // CBIM lab: tall lab + robot arm + antenna rings
 let cb=box(11,1.3,2.5,2.5,80,colOf('--cbim'))+windows(11,1.3,2.5,2.5,80,4);
 {const [ax,ay]=P(11.8,2.1,80); cb+=`<rect x="${ax-12}" y="${ay-8}" width="24" height="10" rx="3" fill="var(--art)"/><g class="armj" style="transform-origin:${ax}px ${ay-4}px"><path d="M${ax} ${ay-4} l12 -26 l22 -6" stroke="var(--art)" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M${ax} ${ay-4} l12 -26 l22 -6" stroke="#ffd23f" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${ax+12}" cy="${ay-30}" r="5" fill="#fff" stroke="var(--art)" stroke-width="2"/><path d="M${ax+34} ${ay-36} l9 -6 M${ax+34} ${ay-36} l9 5" stroke="var(--art)" stroke-width="3.5" stroke-linecap="round"/></g>`;}
 {const [nx,ny]=P(13.1,2.0,80); cb+=`<path d="M${nx} ${ny} v-30" stroke="var(--art)" stroke-width="3"/><circle cx="${nx}" cy="${ny-32}" r="4" fill="#ff4d4d" stroke="var(--art)" stroke-width="1.5"/><circle class="ring" cx="${nx}" cy="${ny-32}" r="12" stroke="var(--cbim)"/><circle class="ring r2" cx="${nx}" cy="${ny-32}" r="12" stroke="var(--cbim)"/>`;}
-add(11+1.3+2.5+1.2,wrapB('cbim',cb,[12.25,2.55,128]));
+add(11+1.3+2.5+1.2,wrapB('cbim',cb,[12.25,2.55,128])); at();
 
-// BookScout library: columns + pediment
+at(...OFF.book); // BookScout library: columns + pediment
 let bk=box(1,4.4,1.9,2,34,colOf('--proj'));
 for(let i=0;i<4;i++){ const a=4.55+i*.55; bk+=`<path d="M${P(2.9,a,2)} L${P(2.9,a,30)}" stroke="var(--art)" stroke-width="5"/><path d="M${P(2.9,a,2)} L${P(2.9,a,30)}" stroke="#fff" stroke-width="2.6"/>`; }
 bk+=poly([P(1,4.4,34),P(2.9,4.4,34),P(2.9,5.4,50),P(1,5.4,50)],shade('--proj',35))+poly([P(2.9,4.4,34),P(2.9,6.4,34),P(2.9,5.4,50)],shade('--proj',-15))+poly([P(1,5.4,50),P(2.9,5.4,50),P(2.9,6.4,34),P(1,6.4,34)],shade('--proj',-5));
 {const [ox,oy]=P(1.9,5.4,50); bk+=`<rect x="${ox-13}" y="${oy-30}" width="26" height="20" rx="2" fill="#fff" stroke="var(--art)" stroke-width="2"/><path d="M${ox} ${oy-30} v20" stroke="var(--art)" stroke-width="2"/>`;}
-add(1+4.4+1.9,wrapB('book',bk,[1.95,5.4,92]));
+add(1+4.4+1.9,wrapB('book',bk,[1.95,5.4,92])); at();
 
-// Sentiment newsstand with stars bubbles
+at(...OFF.senti); // Sentiment newsstand with stars bubbles
 let st=box(13.4,5.4,1.4,1.4,24,colOf('--proj'))+box(13.25,5.25,1.7,1.7,4,rawCol('#fff',shade('--wish',0),shade('--wish',-20)),24);
 {const [sx,sy]=P(14.1,6.1,30); st+=`<g><rect x="${sx-38}" y="${sy-54}" width="40" height="22" rx="8" fill="#ff6b57" stroke="var(--art)" stroke-width="1.6"/><text x="${sx-18}" y="${sy-38}" text-anchor="middle" font-size="11" fill="#fff">★☆☆</text><rect x="${sx+2}" y="${sy-70}" width="40" height="22" rx="8" fill="#39d98a" stroke="var(--art)" stroke-width="1.6"/><text x="${sx+22}" y="${sy-54}" text-anchor="middle" font-size="11" fill="#1f1b2e">★★★</text></g>`;}
-add(13.4+5.4+1.4,wrapB('senti',st,[14.1,6.1,58]));
-// Campus marketplace stall: striped awning, price-tag sign, green QA check
+add(13.4+5.4+1.4,wrapB('senti',st,[14.1,6.1,58])); at();
+at(...OFF.market); // Campus marketplace stall: striped awning, price-tag sign, green QA check
 let mk=box(13.3,8.1,1.5,1.3,22,colOf('--proj'))+windows(13.3,8.1,1.5,1.3,22,1,0,.5);
 {const st=['#ff6b57','#fff']; for(let k=0;k<6;k++){ const y0=8.1+k*1.3/6, y1=y0+1.3/6; mk+=poly([P(14.8,y0,26),P(14.8,y1,26),P(15.25,y1,17),P(15.25,y0,17)],st[k%2]); }
  for(let k=0;k<5;k++){ const x0=13.3+k*.3, x1=x0+.3; mk+=poly([P(x0,9.4,26),P(x1,9.4,26),P(x1,9.85,17),P(x0,9.85,17)],st[(k+1)%2]); }
  mk+=box(13.25,8.05,1.6,1.4,4,rawCol('#fff',shade('--wish',0),shade('--wish',-20)),22);
  const [tx,ty]=P(14.05,8.75,26); mk+=`<path d="M${tx} ${ty} v-10" stroke="var(--art)" stroke-width="2.5"/><path d="M${tx-20} ${ty-34} h30 l10 12 -10 12 h-30z" fill="#ffd23f" stroke="var(--art)" stroke-width="2" stroke-linejoin="round"/><circle cx="${tx+12}" cy="${ty-22}" r="2.6" fill="var(--art)"/><text x="${tx-6}" y="${ty-17}" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="13" fill="var(--art)">$</text>`;
  const [cx,cy]=P(13.35,9.25,26); mk+=`<circle cx="${cx}" cy="${cy-6}" r="9" fill="#39d98a" stroke="var(--art)" stroke-width="1.6"/><path d="M${cx-4} ${cy-6} l3 3 6 -7" stroke="var(--art)" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;}
-add(13.3+8.1+1.5,wrapB('market',mk,[14.6,8.75,56]));
+add(13.3+8.1+1.5,wrapB('market',mk,[14.6,8.75,56])); at();
 
-// Commitment Issues: commit cottage with a git-graph sign and a wandering cat
+at(...OFF.commit); // Commitment Issues: commit cottage with a git-graph sign and a wandering cat
 let ci=box(8.9,12.7,1.4,1.2,26,colOf('--proj'))+windows(8.9,12.7,1.4,1.2,26,1,0,.5)+box(8.8,12.6,1.6,1.4,4,rawCol('#fff','#7a5cff','#5a3fd6'),26);
 {const S=(x,z)=>P(x,13.3,z); ci+=`<path d="M${S(9.2,30)} L${S(9.2,36)} M${S(10,30)} L${S(10,36)}" stroke="var(--art)" stroke-width="3"/>`+poly([S(8.9,34),S(10.3,34),S(10.3,66),S(8.9,66)],'var(--ink)')+poly([S(8.97,37),S(10.23,37),S(10.23,63),S(8.97,63)],'#fff');
  const m=[[9.12,43],[9.42,43],[9.72,43],[10.06,43]], b=[[9.42,43],[9.57,53],[9.9,53],[10.06,43]];
@@ -514,8 +519,8 @@ let ci=box(8.9,12.7,1.4,1.2,26,colOf('--proj'))+windows(8.9,12.7,1.4,1.2,26,1,0,
    `<circle cx="9" cy="-13" r="5.6" fill="var(--art)"/><path d="M5.5 -16 l1 -6 3.5 3.5z M10 -18.5 l3.5 -4.5 1.2 6z" fill="var(--art)"/>`+
    `<circle cx="11.6" cy="-13.6" r="1.3" fill="#ffd23f"/><path d="M5 -9.5 q4 2.5 8 0" stroke="#ff6b57" stroke-width="1.6" fill="none"/>`+
    `</g></g></g></g>`;}
-add(8.9+12.7+1.4,wrapB('commit',ci,[10.0,13.3,74]));
-// Flight tower: Wikipedia article on data stream mining (delayed labels: the plane hasn't landed yet)
+add(8.9+12.7+1.4,wrapB('commit',ci,[10.0,13.3,74])); at();
+at(...OFF.wiki); // Flight tower: Wikipedia article on data stream mining (delayed labels: the plane hasn't landed yet)
 {const X=15.0,Y=3.7;
 let wk=box(X,Y,1.1,1.1,26,colOf('--proj'))+windows(X,Y,1.1,1.1,26,1,0,.5);
 wk+=box(X+.28,Y+.28,.54,.54,36,rawCol(shade('--proj',30),shade('--proj',0),shade('--proj',-15)),26);
@@ -526,38 +531,38 @@ wk+=box(X-.05,Y-.05,1.2,1.2,4,rawCol('#fff',shade('--proj',-10),shade('--proj',-
  wk+=`<g class="wkplane" style="--lx:${(tx-px).toFixed(1)}px;--ly:${(ty-py-6).toFixed(1)}px"><g transform="translate(${px} ${py})"><g transform="rotate(-22)"><path d="M-17 0 q0-5 6-5 h20 q8 0 11 5 q-3 5-11 5 h-20 q-6 0-6-5z" fill="#fff" stroke="var(--art)" stroke-width="1.6" stroke-linejoin="round"/><path d="M-2 -4 l-6 -11 h5 l10 11z M-2 4 l-6 11 h5 l10 -11z M-15 -3 l-4 -8 h4 l5 7z" fill="var(--ipo)" stroke="var(--art)" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="-1" r="1.6" fill="var(--art)"/></g></g></g>
  <g class="wkq"><rect x="${tx-40}" y="${ty-30}" width="22" height="20" rx="7" fill="#ffd23f" stroke="var(--art)" stroke-width="1.6"/><text x="${tx-29}" y="${ty-15}" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="14" fill="#1f1b2e">?</text></g>
  <g class="wkok"><rect x="${tx-40}" y="${ty-30}" width="22" height="20" rx="7" fill="#39d98a" stroke="var(--art)" stroke-width="1.6"/><path d="M${tx-35} ${ty-20} l4 4 7-8" fill="none" stroke="#1f1b2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>`;}
-add(X+Y+1.1,wrapB('wiki',wk,[X+.55,Y+.55,100]));}
+add(X+Y+1.1,wrapB('wiki',wk,[X+.55,Y+.55,100]));} at();
 
-// Wish tower with rooftop KPI billboard
+at(...OFF.wish); // Wish tower with rooftop KPI billboard
 let ws=box(2,11,2.3,2.3,126,colOf('--wish'))+windows(2,11,2.3,2.3,126,7);
 {const a=[P(2.2,11.4,132),P(4.1,11.4,132),P(4.1,11.4,170),P(2.2,11.4,170)]; ws+=`<path d="M${P(2.6,11.4,126)} L${P(2.6,11.4,134)} M${P(3.7,11.4,126)} L${P(3.7,11.4,134)}" stroke="var(--art)" stroke-width="3"/>`+poly(a,'#fff');
  const bar=(u,hh,c)=>poly([P(2.4+u,11.4,138),P(2.62+u,11.4,138),P(2.62+u,11.4,138+hh),P(2.4+u,11.4,138+hh)],c,'face');
  ws+=bar(0,10,'var(--wish)')+bar(.35,18,'var(--ipo)')+bar(.7,14,'var(--up)')+bar(1.05,26,'var(--cbim)')+bar(1.4,22,'var(--wish)');}
-add(2+11+2.3+1.5,wrapB('wish',ws,[3.15,12.15,196]));
+add(2+11+2.3+1.5,wrapB('wish',ws,[3.15,12.15,196])); at();
 
-// Upstackers warehouse + crates (one fixed)
+at(...OFF.up); // Upstackers warehouse + crates (one fixed)
 let up=box(11.8,10.6,3,2.4,42,colOf('--up'));
 up+=poly([P(11.8,10.6,42),P(14.8,10.6,42),P(14.8,11.8,56),P(11.8,11.8,56)],shade('--up',35))+poly([P(11.8,11.8,56),P(14.8,11.8,56),P(14.8,13,42),P(11.8,13,42)],shade('--up',-8))+poly([P(14.8,10.6,42),P(14.8,13,42),P(14.8,11.8,56)],shade('--up',-22));
 up+=poly([P(12.6,13,0),P(13.9,13,0),P(13.9,13,26),P(12.6,13,26)],'var(--ink)')+`<path d="M${P(12.6,13,8)} L${P(13.9,13,8)} M${P(12.6,13,16)} L${P(13.9,13,16)}" stroke="#fff" stroke-width="1.2" opacity=".5"/>`;
 const crate=(x,y,z,c)=>box(x,y,.55,.55,15,c,z);
 up+=crate(14.9,13.5,0,colOf('--up'))+crate(14.9,14.15,0,colOf('--up'))+crate(14.9,13.5,15,rawCol('#fff','#ff6b57','#d9463a'));
 {const [cx,cy]=P(15.18,13.78,36); up+=`<circle cx="${cx}" cy="${cy-6}" r="9" fill="#39d98a" stroke="var(--art)" stroke-width="1.6"/><path d="M${cx-4} ${cy-6} l3 3 6 -7" stroke="var(--art)" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;}
-add(11.8+10.6+3,wrapB('up',up,[13.3,11.8,84]));
+add(11.8+10.6+3,wrapB('up',up,[13.3,11.8,84])); at();
 
-// Mise en Place kitchen: striped awning, chimney with steam, sign with bronze/silver/gold prep bowls
+at(...OFF.mise); // Mise en Place kitchen: striped awning, chimney with steam, sign with bronze/silver/gold prep bowls
 let mp=box(5.2,13.2,2,1.3,26,colOf('--proj'))+windows(5.2,13.2,2,1.3,26,1,0,.55)+box(5.1,13.1,2.2,1.5,4,rawCol('#fff','#ff6b57','#d9463a'),26);
 mp+=box(5.45,13.35,.28,.28,14,rawCol('#e2e7ef','#a3adbd','#8a94a6'),30);
 {const [sx,sy]=P(5.59,13.49,46); mp+=`<g class="steam" opacity=".75"><circle cx="${sx-2}" cy="${sy-6}" r="4" fill="#fff"/><circle cx="${sx+4}" cy="${sy-15}" r="5" fill="#fff"/><circle cx="${sx}" cy="${sy-26}" r="6" fill="#fff"/></g>`;}
 {const [vx,vy]=P(6.2,13.85,30); mp+=`<path d="M${vx} ${vy} v-10" stroke="var(--art)" stroke-width="3"/><rect x="${vx-34}" y="${vy-40}" width="68" height="30" rx="8" fill="#fff" stroke="var(--art)" stroke-width="2"/>`;
  [['#c98a4b',-21],['#c4ccd8',0],['#ffc53d',21]].forEach(([c,dx])=>{ mp+=`<path d="M${vx+dx-8} ${vy-27} h16 a8 8 0 0 1 -16 0z" fill="${c}" stroke="var(--art)" stroke-width="1.6"/>`; });}
-add(5.2+13.2+1.6,wrapB('mise',mp,[6.2,13.85,76]));
+add(5.2+13.2+1.6,wrapB('mise',mp,[6.2,13.85,76])); at();
 
-// lakehouse (center): lake + medallion house on stilts + cat
+at(...OFF.lake); // lakehouse (center): lake + medallion house on stilts + cat
 {let lk='';
  const sh=[]; for(let k=0;k<28;k++){ const t=k/28*Math.PI*2, rr=2.5+.25*Math.sin(3*t)+.14*Math.cos(5*t); sh.push(P(8+rr*Math.cos(t),8+rr*Math.sin(t),0)); }
  lk+=`<polygon points="${pts(sh)}" style="fill:var(--water)" stroke="var(--art)" stroke-width="1.5"/><polygon points="${pts(sh)}" fill="url(#grainP)" opacity=".5"/>`;
  [[6.1,9.2],[9.6,6.2],[9.8,9.6],[6.4,6.6],[8,10.2]].forEach(([x,y])=>{const [rx,ry]=P(x,y); lk+=`<path d="M${rx-12} ${ry} q6 -4 12 0 q6 4 12 0" fill="none" stroke="#fff" stroke-width="2" opacity=".7" stroke-linecap="round"/>`;});
- add(.45,`<g>${lk}</g>`);
+ addFlat(.45,`<g>${lk}</g>`);
  let hs='';
  [[7.1,7.1],[8.9,7.1],[8.9,8.9],[7.1,8.9]].forEach(([x,y])=>{ hs+=`<path d="M${P(x,y,0)} L${P(x,y,12)}" stroke="var(--art)" stroke-width="4"/>`; });
  hs+=box(6.9,6.9,2.2,2.2,4,rawCol('#d9c3a3','#b08a5a','#8f6d45'),10);
@@ -569,7 +574,7 @@ add(5.2+13.2+1.6,wrapB('mise',mp,[6.2,13.85,76]));
  hs+=`<g transform="translate(${cx+24} ${cy+2})"><path d="M-9 0 q-2 -12 0 -16 l3 4 h12 l3 -4 q2 4 0 16z" fill="var(--art)"/><rect x="-6" y="-9" width="5" height="3.5" rx="1" fill="#ffd23f"/><rect x="1" y="-9" width="5" height="3.5" rx="1" fill="#ffd23f"/><path d="M10 -2 q10 -2 8 -14" stroke="var(--art)" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
  add(16.1,wrapB('lake',hs,[8,8,zr+36]));}
 
-// dashboard billboard (output): plane x=11.2, y 6.2..9.4
+at(...OFF.lake); // dashboard billboard (output): plane x=11.2, y 6.2..9.4
 {let db='';
  const A=(y,z)=>P(11.2,y,z);
  db+=`<path d="M${A(6.8,0)} L${A(6.8,40)} M${A(8.8,0)} L${A(8.8,40)}" stroke="var(--art)" stroke-width="4"/>`;
@@ -578,24 +583,25 @@ add(5.2+13.2+1.6,wrapB('mise',mp,[6.2,13.85,76]));
  db+=b(0,16,'var(--ipo)')+b(.38,30,'var(--wish)')+b(.76,22,'var(--up)')+b(1.14,40,'var(--cbim)')+b(1.52,34,'#7a5cff');
  const [lx,ly]=A(8.65,80); db+=`<circle cx="${lx}" cy="${ly}" r="12" fill="none" stroke="var(--up)" stroke-width="7"/><path d="M${lx} ${ly-12} a12 12 0 0 1 11 16" fill="none" stroke="var(--wish)" stroke-width="7"/>`;
  const [px,py]=A(7.8,112); db+=`<g class="pin"><rect x="${px-12}" y="${py-44}" width="192" height="32" rx="16"/><text x="${px+84}" y="${py-23}" text-anchor="middle" style="font-size:15px">Power BI · 15+ PMs</text></g>`;
- add(19.2,`<g class="bodyg">${db}</g>`);}
+ add(19.2,`<g class="bodyg">${db}</g>`);} at();
 
 // trees
-[[.6,1],[5.8,5.4],[10.2,5.4],[15.2,1.2],[15.3,15.3],[.8,15.2],[3.8,15.2],[11.4,15.2],[15.2,9.2],[9.8,1],[.7,9.4],[8.6,14.6]].forEach(([x,y])=>add(x+y,tree(x,y,1)));
+[[.7,1.1],[7.2,6.6],[12.4,5.4],[19.1,1.4],[19.2,19.1],[.9,19.1],[4.6,19.2],[14.2,19.2],[19.2,12.6],[7.4,.8],[.8,11.6],[10.8,18.4],[1.0,6.2],[17.8,5.2],[13.6,15.6],[6.4,10.6]].forEach(([x,y])=>add(x+y,tree(x,y,1)));
 
 parts.sort((a,b)=>a.o-b.o);
 const DEFS=`<defs><filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
 <pattern id="grainP" width="96" height="96" patternUnits="userSpaceOnUse"><image href="data:image/png;base64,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" width="96" height="96"/></pattern>
 <linearGradient id="fadeDown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient>
 <radialGradient id="pool"><stop offset="0" stop-color="#ffd27a" stop-opacity=".65"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
-<mask id="moonCut"><rect x="380" y="-60" width="100" height="100" fill="#fff"/><circle cx="440" cy="-16" r="21" fill="#000"/></mask><radialGradient id="halo"><stop offset="0" stop-color="#cfe3ff" stop-opacity=".45"/><stop offset="1" stop-color="#cfe3ff" stop-opacity="0"/></radialGradient>
+<mask id="moonCut"><rect x="510" y="-60" width="100" height="100" fill="#fff"/><circle cx="570" cy="-16" r="21" fill="#000"/></mask><radialGradient id="halo"><stop offset="0" stop-color="#cfe3ff" stop-opacity=".45"/><stop offset="1" stop-color="#cfe3ff" stop-opacity="0"/></radialGradient>
 <radialGradient id="sunR"><stop offset="0" stop-color="#ffd0a0"/><stop offset=".45" stop-color="#ff7a45" stop-opacity=".95"/><stop offset="1" stop-color="#ff5a3c" stop-opacity="0"/></radialGradient><radialGradient id="sunG"><stop offset="0" stop-color="#fff6c9"/><stop offset=".55" stop-color="#ffe38a" stop-opacity=".9"/><stop offset="1" stop-color="#ffe38a" stop-opacity="0"/></radialGradient></defs>`;
-let lamps=''; [[5.6,6.2],[10.6,10.4],[6.2,10.8],[10.4,5.2],[4.9,3.4],[12,13.2]].forEach(([x,y])=>{ const [lx,ly]=P(x,y,0);
+const LAMPS=[[7.4,7.9],[13.0,12.8],[7.9,13.4],[12.9,6.6],[6.2,4.6],[15.0,16.4]];
+let lamps=''; LAMPS.forEach(([x,y])=>{ const [lx,ly]=P(x,y,0);
   lamps+=`<ellipse class="nightonly" cx="${lx}" cy="${ly}" rx="46" ry="23" fill="url(#pool)"/>`; });
-let lampPosts=''; [[5.6,6.2],[10.6,10.4],[6.2,10.8],[10.4,5.2],[4.9,3.4],[12,13.2]].forEach(([x,y])=>add(x+y,(()=>{const [lx,ly]=P(x,y,0); return `<g><path d="M${lx} ${ly} v-30" stroke="var(--art)" stroke-width="2.5"/><circle cx="${lx}" cy="${ly-32}" r="4.5" fill="#ffe7a8" stroke="var(--art)" stroke-width="1.2"/><circle class="nightonly" cx="${lx}" cy="${ly-32}" r="12" fill="url(#pool)"/></g>`;})()));
-const sky=`<g class="dayonly sun"><circle cx="430" cy="-10" r="70" fill="url(#sunG)"/><circle class="sunred" cx="430" cy="-10" r="70" fill="url(#sunR)"/></g><g class="nightonly moon"><circle cx="430" cy="-10" r="90" fill="url(#halo)"/><circle cx="430" cy="-10" r="24" fill="#f4f1e6" mask="url(#moonCut)"/></g>`;
+let lampPosts=''; LAMPS.forEach(([x,y])=>add(x+y,(()=>{const [lx,ly]=P(x,y,0); return `<g><path d="M${lx} ${ly} v-30" stroke="var(--art)" stroke-width="2.5"/><circle cx="${lx}" cy="${ly-32}" r="4.5" fill="#ffe7a8" stroke="var(--art)" stroke-width="1.2"/><circle class="nightonly" cx="${lx}" cy="${ly-32}" r="12" fill="url(#pool)"/></g>`;})()));
+const sky=`<g class="dayonly sun"><circle cx="560" cy="-10" r="70" fill="url(#sunG)"/><circle class="sunred" cx="560" cy="-10" r="70" fill="url(#sunR)"/></g><g class="nightonly moon"><circle cx="560" cy="-10" r="90" fill="url(#halo)"/><circle cx="560" cy="-10" r="24" fill="#f4f1e6" mask="url(#moonCut)"/></g>`;
 const clouds=`<g class="cloud"><g transform="translate(-480 -30)" fill="var(--cloud)" stroke="var(--art)" stroke-width="1.6"><path d="M0 30 q0 -22 26 -20 q8 -20 34 -12 q24 -10 30 14 q22 2 18 18z"/></g></g><g class="cloud c2"><g transform="translate(-300 -60) scale(.8)" fill="var(--cloud)" stroke="var(--art)" stroke-width="1.6"><path d="M0 30 q0 -22 26 -20 q8 -20 34 -12 q24 -10 30 14 q22 2 18 18z"/></g></g>`;
-let stars='<g class="stars">'; for(let i=0;i<40;i++){ stars+=`<circle cx="${(-520+((i*137)%1040)).toFixed(0)}" cy="${(-60+((i*71)%160)).toFixed(0)}" r="${(i%3)*.6+.8}" fill="#fff"/>`; } stars+='</g>';
+let stars='<g class="stars">'; for(let i=0;i<52;i++){ stars+=`<circle cx="${(-660+((i*137)%1320)).toFixed(0)}" cy="${(-70+((i*71)%170)).toFixed(0)}" r="${(i%3)*.6+.8}" fill="#fff"/>`; } stars+='</g>';
 parts.sort((a,b)=>a.o-b.o);
 $('city').innerHTML=DEFS+sky+stars+clouds+`<g>${ground}</g>${lamps}`+parts.map(p=>p.s).join('');
 
@@ -845,7 +851,7 @@ $('y').textContent=now.getFullYear();
  const PAGEK=['sky1','sky2','bg','panel','ink','ink2','line'];
  const layered=(stops,ms,done)=>{ busy=window.skyBusy=true;
   const city=$('city'), box=city.parentNode; box.style.position='relative';
-  const R=city.getBoundingClientRect(), BR=box.getBoundingClientRect(), sc=R.width/1080;
+  const R=city.getBoundingClientRect(), BR=box.getBoundingClientRect(), sc=R.width/1360;
   const L=R.left-BR.left+box.scrollLeft, T=R.top-BR.top+box.scrollTop;
   const place=el=>{ Object.assign(el.style,{position:'absolute',left:L+'px',top:T+'px',width:R.width+'px',height:R.height+'px',pointerEvents:'none'}); box.append(el); return el; };
   const layers=stops.map((st,k)=>{ const c=city.cloneNode(true); c.removeAttribute('id'); c.querySelector('#packets')?.remove(); c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
@@ -853,8 +859,8 @@ $('y').textContent=now.getFullYear();
     for(const key in PAL[st]) c.style.setProperty('--'+key, typeof PAL[st][key]=='string'?PAL[st][key]:PAL[st][key]+(UNIT[key]||''));
     place(c); c.style.minWidth='0'; c.style.willChange='opacity'; c.style.opacity=k?0:1; return c; });
   // sun + moon as small composited layers, sitting under the town layers so they set behind it
-  const pt=(x,y)=>[L+(x+540)*sc, T+(y+70)*sc];
-  const orb=(html,r)=>{ const d=document.createElement('div'); d.className='orb'; d.innerHTML=html; const [x,y]=pt(430,-10);
+  const pt=(x,y)=>[L+(x+680)*sc, T+(y+80)*sc];
+  const orb=(html,r)=>{ const d=document.createElement('div'); d.className='orb'; d.innerHTML=html; const [x,y]=pt(560,-10);
     Object.assign(d.style,{position:'absolute',left:(x-r*sc)+'px',top:(y-r*sc)+'px',width:2*r*sc+'px',height:2*r*sc+'px',pointerEvents:'none',willChange:'transform,opacity'}); box.insertBefore(d,layers[0]); return d; };
   const sun=orb('<svg viewBox="-70 -70 140 140" width="100%" height="100%"><circle r="70" fill="url(#sunG)"/><circle class="sr" r="70" fill="url(#sunR)" opacity="0"/></svg>',70);
   const moon=orb('<svg viewBox="-90 -90 180 180" width="100%" height="100%"><defs><mask id="mcut"><rect x="-90" y="-90" width="180" height="180" fill="#fff"/><circle cx="10" cy="-6" r="21" fill="#000"/></mask></defs><circle r="90" fill="url(#halo)"/><circle r="24" fill="#f4f1e6" mask="url(#mcut)"/></svg>',90);
