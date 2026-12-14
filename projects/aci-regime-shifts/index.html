@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACI under regime shifts · Anand Patel</title>
+<meta name="description" content="How fast does Adaptive Conformal Inference win back 90% coverage after a time series changes, and what does it cost? A Rutgers ML II project across synthetic data, Portuguese electricity and Italy's COVID lockdown.">
+<meta property="og:title" content="ACI under regime shifts · Anand Patel">
+<meta property="og:description" content="When the data changes, 90% prediction intervals stop being 90%. We measured how fast ACI wins that back, across 425 configurations.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>try{const t=localStorage.getItem('town-theme'); if(t) document.documentElement.dataset.theme=t;}catch(e){}</script>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f5f8fc; --panel:#ffffff; --ink:#1f1b2e; --ink2:#55607a; --line:#dde5ef; --grid:#e9eef5;
+  --ipo:#3a5bff; --up:#ffb627; --proj:#a58bff; --cbim:#14b89a; --wish:#ff6b57;
+  --art:#1f1b2e; --cloud:#ffffff; --sky:#dcecff;
+  /* categorical, validated light vs #fff: split conformal, ACI, ACI (second rate) */
+  --s1:#3a5bff; --s2:#ff6b57; --s3:#14b89a; --band:#3a5bff; --hl:#1f1b2e;
+  --disp:"Bricolage Grotesque",system-ui,sans-serif; --sans:"Plus Jakarta Sans",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme=light])){ color-scheme:dark; --art:#0a111c; --cloud:#1f3352; --sky:#132a45; --bg:#0b1422; --panel:#13202f; --ink:#eef3fb; --ink2:#9fb0c8; --line:#223349; --grid:#1b2a3d;
+    --s1:#5f7dff; --s2:#f2604c; --s3:#10a88c; --band:#5f7dff; --hl:#ffffff; }
+}
+:root[data-theme=dark]{ color-scheme:dark; --art:#0a111c; --cloud:#1f3352; --sky:#132a45; --bg:#0b1422; --panel:#13202f; --ink:#eef3fb; --ink2:#9fb0c8; --line:#223349; --grid:#1b2a3d;
+  --s1:#5f7dff; --s2:#f2604c; --s3:#10a88c; --band:#5f7dff; --hl:#ffffff; }
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16.5px/1.6 var(--sans)}
+a{color:inherit;text-underline-offset:3px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--ipo);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 0}
+.logo{font:800 22px var(--disp);text-decoration:none;letter-spacing:-.02em}
+.pill{font:600 14px var(--sans);text-decoration:none;padding:8px 14px;border-radius:99px;border:2px solid var(--ink);background:var(--panel);display:inline-flex;gap:6px;align-items:center;min-height:40px}
+.pill:hover{background:var(--up);color:#1f1b2e}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+
+header.hero{padding:28px 0 8px}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:center}
+@media (max-width:900px){.hgrid{grid-template-columns:1fr}.hgrid .art{max-width:520px;margin:0 auto}}
+.art{position:relative}
+.art svg{width:100%;height:auto}
+.art .face{stroke:var(--art);stroke-width:1.5;stroke-linejoin:round}
+.flow{stroke-dasharray:2 16;stroke-linecap:round;animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-18}}
+.blink{animation:blink 1.6s steps(1) infinite}
+@keyframes blink{50%{opacity:.2}}
+.bob{animation:bob 3.2s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-6px)}}
+.drift{animation:drift 40s linear infinite}
+@keyframes drift{from{transform:translateX(-60px)}to{transform:translateX(60px)}}
+/* hero: cars drive in, collide, then reset (6 s loop) */
+.carA{animation:carA 6s cubic-bezier(.45,0,.9,.6) infinite}
+.carB{animation:carB 6s cubic-bezier(.45,0,.9,.6) infinite}
+.boom{transform-box:fill-box;transform-origin:center;animation:boom 6s ease-out infinite}
+.jolt{animation:jolt 6s linear infinite}
+@keyframes carA{0%{transform:translate(-110px,-62px);opacity:0}6%{opacity:1}30%{transform:translate(0,0)}84%{transform:translate(0,0);opacity:1}94%,100%{transform:translate(0,0);opacity:0}}
+@keyframes carB{0%{transform:translate(-110px,62px);opacity:0}6%{opacity:1}30%{transform:translate(0,0)}84%{transform:translate(0,0);opacity:1}94%,100%{transform:translate(0,0);opacity:0}}
+@keyframes boom{0%,29%{transform:scale(0);opacity:0}33%{transform:scale(1.5);opacity:1}38%,82%{transform:scale(1);opacity:1}90%,100%{transform:scale(0);opacity:0}}
+@keyframes jolt{0%,30%{transform:none}31%{transform:translate(-2px,1px)}32%{transform:translate(2px,-1px)}33%,100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.flow,.blink,.bob,.drift,.carA,.carB,.boom,.jolt{animation:none}}
+
+
+.tag{font:600 13px var(--mono);color:var(--ink2)}
+h1{font:800 clamp(36px,5vw,62px)/1 var(--disp);letter-spacing:-.035em;margin:8px 0 14px}
+h1 .u{background:linear-gradient(transparent 62%,color-mix(in srgb,var(--up) 70%,transparent) 62%)}
+.lede{font-size:19px;color:var(--ink2);max-width:62ch;margin:0 0 22px}
+.lede b{color:var(--ink)}
+h2{font:800 30px/1.05 var(--disp);letter-spacing:-.02em;margin:0 0 6px}
+h3{font:700 13px var(--mono);color:var(--ink2);margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em}
+section{padding:34px 0 6px}
+.sub{color:var(--ink2);margin:0 0 18px;max-width:70ch}
+
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kp div{background:var(--panel);border:2px solid var(--ink);border-radius:16px;padding:14px 14px 12px;box-shadow:4px 4px 0 var(--ink)}
+.kp b{display:block;font:800 34px/1 var(--disp);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kp span{font-size:13.5px;color:var(--ink2);line-height:1.3;display:block;margin-top:6px}
+
+.card{background:var(--panel);border:2px solid var(--ink);border-radius:20px;padding:20px;box-shadow:6px 6px 0 var(--ink);margin-bottom:22px;position:relative}
+.card.dim{opacity:.55;transition:opacity .2s}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media (max-width:900px){.row2{grid-template-columns:1fr}}
+.take{font:700 19px/1.3 var(--disp);margin:0 0 4px;letter-spacing:-.01em}
+.note{font:400 12.5px var(--mono);color:var(--ink2);margin:8px 0 0}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+.seg{font:600 13.5px var(--sans);min-height:36px;padding:0 13px;border-radius:99px;border:2px solid var(--ink);background:var(--panel)}
+.seg[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.seg:hover:not([aria-pressed=true]){background:color-mix(in srgb,var(--up) 40%,var(--panel))}
+.filters{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);padding:12px 0;margin-bottom:12px;border-bottom:2px solid var(--line)}
+.filters .ctl{margin:0;align-items:center}
+.filters .lbl{font:700 14px var(--disp);margin-right:6px}
+
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:var(--mono);font-size:11px;fill:var(--ink2)}
+.ax line,.ax path{stroke:var(--line)}
+.gl{stroke:var(--grid);stroke-width:1}
+.crosshair{stroke:var(--ink2);stroke-width:1;stroke-dasharray:3 3;pointer-events:none}
+.cell:hover,.cell.hov{stroke:var(--hl);stroke-width:1.5}
+.bar-row:hover rect.bar,.bar-row:focus rect.bar{filter:brightness(1.12)}
+.vlabel{fill:var(--ink);font-weight:600}
+
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--panel);color:var(--ink);border:2px solid var(--ink);border-radius:12px;padding:8px 11px;font:400 13px/1.45 var(--sans);box-shadow:3px 3px 0 var(--ink);opacity:0;transition:opacity .1s;max-width:260px}
+#tip.on{opacity:1}
+#tip .t{font:600 12px var(--mono);color:var(--ink2);display:block;margin-bottom:2px}
+#tip .r{display:flex;align-items:center;gap:7px}
+#tip .r b{font-variant-numeric:tabular-nums}
+#tip .k{width:14px;height:3px;border-radius:2px;display:inline-block}
+#tip .r span{color:var(--ink2)}
+
+details.tbl{margin-top:12px}
+details.tbl summary{font:600 13px var(--mono);color:var(--ink2);cursor:pointer}
+details.tbl .tw{max-height:300px;overflow:auto;margin-top:8px;border:1.5px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font:400 13px var(--mono)}
+th,td{padding:5px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{position:sticky;top:0;background:var(--panel);color:var(--ink2);font-weight:600}
+
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;color:var(--ink2);margin:4px 0 6px}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:4px}
+.ramp{display:flex;align-items:center;gap:8px;font:400 12px var(--mono);color:var(--ink2);margin-top:8px}
+.ramp span.g{display:inline-block;width:120px;height:10px;border-radius:3px;background:linear-gradient(90deg,var(--seq0),var(--seq1))}
+
+/* architecture */
+.arch{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:stretch}
+@media (max-width:900px){.arch{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stage{border:2px solid var(--ink);border-radius:14px;padding:12px;background:var(--panel);position:relative;text-align:left;display:flex;flex-direction:column;gap:4px}
+.stage:hover,.stage[aria-pressed=true]{box-shadow:4px 4px 0 var(--ink);transform:translate(-2px,-2px)}
+.stage .lay{font:600 11.5px var(--mono);color:var(--ink2);text-transform:uppercase}
+.stage b{font:800 17px/1.1 var(--disp)}
+.stage em{font:600 13px var(--mono);font-style:normal;color:var(--ink);margin-top:auto}
+.stage.br{border-top:8px solid #c98a4b}.stage.sv{border-top:8px solid #c4ccd8}.stage.gd{border-top:8px solid #ffc53d}
+.stage.src{border-top:8px solid var(--proj)}.stage.ex{border-top:8px solid var(--s3)}.stage.pg{border-top:8px solid var(--ipo)}
+.detail{margin-top:14px;border:2px dashed var(--line);border-radius:14px;padding:14px 16px;min-height:96px}
+.detail p{margin:0 0 6px}
+.detail code{font:400 13px var(--mono);background:color-mix(in srgb,var(--line) 60%,transparent);padding:1px 5px;border-radius:5px}
+
+@media (max-width:640px){.fr{grid-template-columns:1fr 90px}.fr .fb{grid-column:1/-1;order:3}}
+.status{display:inline-flex;gap:8px;align-items:center;font:600 14px var(--sans)}
+.status b{font:800 26px var(--disp)}
+
+footer{padding:40px 0 60px;color:var(--ink2);font-size:14.5px}
+.err{border:2px solid #ec4647;border-radius:14px;padding:14px;margin:20px 0;display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* hero art */
+.reveal{transform-box:fill-box;transform-origin:left;animation:reveal 8s cubic-bezier(.4,0,.6,1) infinite}
+@keyframes reveal{0%{transform:scaleX(0)}70%,92%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+.fadeout{animation:fadeout 8s linear infinite}
+@keyframes fadeout{0%,90%{opacity:1}97%{opacity:0}100%{opacity:1}}
+.pop{transform-box:fill-box;transform-origin:center;opacity:0;animation:pop 8s linear infinite}
+@keyframes pop{0%{opacity:0;transform:scale(0)}100%{opacity:0}}
+.zap{animation:zap 8s steps(1) infinite}
+@keyframes zap{0%,32%{opacity:0}33%,90%{opacity:1}91%,100%{opacity:0}}
+.blink{animation:blink 1.6s steps(1) infinite}
+@keyframes blink{50%{opacity:.2}}
+.drift{animation:drift 40s linear infinite}
+@keyframes drift{from{transform:translateX(-50px)}to{transform:translateX(50px)}}
+.vane{transform-box:fill-box;transform-origin:center;animation:vane 4s ease-in-out infinite alternate}
+@keyframes vane{0%,55%{transform:rotate(-8deg)}70%{transform:rotate(16deg)}100%{transform:rotate(10deg)}}
+@media (prefers-reduced-motion:reduce){.reveal,.fadeout,.pop,.zap,.blink,.drift,.vane{animation:none}.pop,.zap{opacity:1}}
+
+/* simulator */
+.ctl .lbl{font:700 13.5px var(--disp);margin-right:4px;align-self:center}
+.simgrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:22px}
+@media (max-width:900px){.ctl .lbl{font:700 13.5px var(--disp);margin-right:4px;align-self:center}
+.simgrid{grid-template-columns:1fr}}
+.ctlrow{display:flex;flex-wrap:wrap;gap:14px 22px;margin:2px 0 10px}
+.ctlrow .ctl{margin:0}
+.ctlrow .lbl{font:700 13.5px var(--disp);margin-right:2px;align-self:center}
+.read{display:grid;gap:10px;align-content:start}
+@media (max-width:900px){.read{grid-template-columns:repeat(2,minmax(0,1fr))}.read b{font-size:24px}}
+.read div{border:2px solid var(--ink);border-radius:14px;padding:10px 12px;background:var(--panel)}
+.read b{display:block;font:800 30px/1 var(--disp);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.read span{display:block;font-size:13.5px;color:var(--ink2);line-height:1.3;margin-top:4px}
+.read .k{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:0}
+.sim-flag{display:inline-block;font:600 11.5px var(--mono);border:1.5px dashed var(--ink2);color:var(--ink2);border-radius:99px;padding:2px 9px;margin-bottom:8px}
+
+/* small multiples */
+.mm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px}
+@media (max-width:760px){.mm{grid-template-columns:1fr}}
+.mm h4{font:700 15px var(--disp);margin:0 0 2px}
+.mm p{font-size:13px;color:var(--ink2);margin:0 0 4px}
+
+/* pipeline + bug + timeline */
+.stage.d1{border-top:8px solid var(--proj)}.stage.d2{border-top:8px solid var(--s3)}.stage.d3{border-top:8px solid var(--s2)}
+.stage.d4{border-top:8px solid var(--up)}.stage.d5{border-top:8px solid var(--s1)}.stage.d6{border-top:8px solid var(--ink)}
+.bug{display:grid;gap:10px;margin-top:8px}
+.bug .br{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.bug .bt{display:flex;align-items:center;gap:8px;font:600 12.5px var(--mono);white-space:nowrap}
+.bug .bb{display:block;height:26px;border-radius:0 5px 5px 0;transition:width 1s cubic-bezier(.3,1,.4,1);width:0}
+.bug.go .bb{width:var(--w)}
+.strip{position:relative;height:56px;border:2px solid var(--ink);border-radius:10px;overflow:hidden;display:flex;margin:30px 0 34px}
+.strip div{display:flex;align-items:center;justify-content:center;font:600 12.5px var(--mono);color:#1f1b2e;border-right:2px solid var(--ink)}
+.strip div:last-child{border-right:0}
+.mk{position:absolute;top:-4px;bottom:-4px;width:0;border-left:3px solid var(--ink)}
+.mkl{position:absolute;font:600 12px var(--mono);white-space:nowrap;color:var(--ink)}
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.who{grid-template-columns:1fr}}
+.who div{border:2px solid var(--ink);border-radius:14px;padding:12px 14px;background:var(--panel)}
+.who div.me{box-shadow:4px 4px 0 var(--up)}
+.who b{font:800 17px var(--disp);display:block}
+.who span{font-size:13.5px;color:var(--ink2)}
+.cav{margin:0;padding-left:20px}
+.cav li{margin-bottom:8px}
+</style>
+</head>
+<body>
+<div id="tip" role="status" aria-live="polite"></div>
+<div class="wrap">
+  <div class="top">
+    <a class="logo" href="../../">Anand Patel</a>
+    <div class="pills">
+      <a class="pill" href="../../">← back to the town</a>
+      <a class="pill" href="https://github.com/Anish0104/Aci-regime-shifts">Code on GitHub ↗</a>
+    </div>
+  </div>
+
+  <header class="hero">
+    <span class="tag">project · Rutgers ML II, Fall 2026 · Python, PyTorch, Chronos, pandas, conformal prediction</span>
+    <div class="hgrid">
+    <div>
+    <h1>When the data changes, <span class="u">do the error bars still tell the truth?</span></h1>
+    <p class="lede">A forecaster that promises "90% of the time, the real value lands in this range" only keeps that promise while the world looks like its training data. When it doesn't (a lockdown, a new tariff, a broken sensor), the range quietly stops working. Our team measured how fast <b>Adaptive Conformal Inference (ACI)</b> wins that promise back after a <b>regime shift</b>, and what it costs in wider ranges. I owned the <b>data engineering</b>: the loaders, the controlled shifts, and the GPU forecast pipeline for Amazon's Chronos model.</p>
+    </div>
+    <div class="art" id="art" role="img" aria-label="Illustration: a forecast line runs inside a shaded 90% band. A regime shift hits, the line jumps out of the band and misses are marked in red, then the band widens until the line is back inside it."></div>
+    </div>
+    <div class="kp" id="kpis" aria-live="polite">
+      <div><b id="k-split">–</b><span>coverage left on Portuguese electricity after a shift, without adapting (target 90%)</span></div>
+      <div><b id="k-aci">–</b><span>coverage with ACI on the same runs</span></div>
+      <div><b id="k-runs">–</b><span>configurations, each run on 5 seeds</span></div>
+      <div><b id="k-fc">–</b><span>Chronos forecasts from the GPU pipeline I built</span></div>
+    </div>
+    <p class="fresh"><i></i>All numbers come from the project's <code>results/</code> folder (final run, December 1, 2026). Means over 5 seeds.</p>
+    <div class="err" id="err">The results file could not be loaded. Try again in a moment, or see the code on GitHub.</div>
+  </header>
+
+  <section>
+    <h2>The idea, in one picture you can play with</h2>
+    <p class="sub">A forecaster predicts each next value. <b>Split conformal</b> builds a 90% range from its past errors and keeps it fixed. <b>ACI</b> watches every miss: after a miss it widens the range, after a hit it narrows it a little. Hit replay, then try a variance shift or a faster learning rate γ.</p>
+    <div class="card" id="sim-card">
+      <span class="sim-flag">simulated in your browser · AR(1) process, one random seed</span>
+      <div class="ctlrow">
+        <div class="ctl" id="sim-shift" role="group" aria-label="Shift type"></div>
+        <div class="ctl" id="sim-gamma" role="group" aria-label="ACI learning rate"></div>
+        <div class="ctl" id="sim-play" role="group" aria-label="Playback"></div>
+      </div>
+      <div class="simgrid">
+        <div>
+          <div class="legend" id="sim-leg"></div>
+          <div id="sim"></div>
+          <div id="sim-cov"></div>
+        </div>
+        <div class="read" id="sim-read" aria-live="polite"></div>
+      </div>
+      <p class="note">The forecaster is the true pre-shift model, y<sub>t</sub> = 0.7·y<sub>t−1</sub>, so all of the trouble comes from the shift. Ranges are calibrated on 500 pre-shift errors. When ACI's error budget runs out, its range becomes infinite (hatched): it gives up on saying anything for that step. The study's real results follow.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>A real shift: Italy's COVID lockdown</h2>
+    <p class="sub">Nobody injected this one. Italian electricity demand fell off a cliff in March 2020, and an LSTM trained on 2019 kept forecasting a normal spring. This is the hour-by-hour record from the study, averaged over 5 seeds.</p>
+    <div class="card" id="covid-card">
+      <p class="take" id="covid-take"></p>
+      <div class="ctl" id="covid-ctl" role="group" aria-label="Range shown on the load chart"></div>
+      <div class="legend" id="covid-leg"></div>
+      <div id="covid"></div>
+      <p class="note">Top: hourly load and the selected method's 90% range around the LSTM forecast. Bottom: the share of the last 100 hours that landed inside each method's range. Ticks along the top mark hours where at least one seed's ACI range was infinite; there the band shows the capped width.</p>
+      <details class="tbl"><summary>Show data as table (daily)</summary><div class="tw"><table id="covid-tbl"></table></div></details>
+    </div>
+  </section>
+
+  <section>
+    <h2>The trade-off: speed costs width</h2>
+    <p class="sub">ACI has one knob, the learning rate γ. Turn it up and coverage recovers faster, but more of the ranges blow up to infinity. Each point is an LSTM averaged over every shift type, severity and seed.</p>
+    <div class="card" id="gamma-card">
+      <div class="ctl" id="gamma-ctl" role="group" aria-label="Dataset"></div>
+      <p class="take" id="gamma-take"></p>
+      <div class="mm" id="gamma"></div>
+      <p class="note">Recovery is counted from the lowest point: the steps until rolling coverage gets back to 88% and stays there for 50 steps. The post-shift oracle is a split conformal range calibrated on the new regime, which nobody has in real life. Capped width counts infinite ranges as twice the largest calibration error, so it understates the true cost.</p>
+      <details class="tbl"><summary>Show data as table</summary><div class="tw"><table id="gamma-tbl"></table></div></details>
+    </div>
+  </section>
+
+  <section>
+    <h2>Which shifts hurt most</h2>
+    <div class="row2">
+      <div class="card" id="shift-card">
+        <h3>Coverage by shift, LSTM</h3>
+        <div class="ctl" id="shift-ctl" role="group" aria-label="Dataset"></div>
+        <p class="take" id="shift-take"></p>
+        <div class="legend" id="shift-leg"></div>
+        <div id="shift"></div>
+        <details class="tbl"><summary>Show data as table</summary><div class="tw"><table id="shift-tbl"></table></div></details>
+      </div>
+      <div class="card" id="model-card">
+        <h3>Does a better forecaster help?</h3>
+        <div class="ctl" id="model-ctl" role="group" aria-label="Dataset"></div>
+        <div class="ctl" id="model-m" role="group" aria-label="Measure"></div>
+        <p class="take" id="model-take"></p>
+        <div id="model"></div>
+        <p class="note" id="model-note"></p>
+        <details class="tbl"><summary>Show data as table</summary><div class="tw"><table id="model-tbl"></table></div></details>
+      </div>
+    </div>
+  </section>
+
+  <section id="arch-sec">
+    <h2>My part: the data under the experiments</h2>
+    <p class="sub">Every result above sits on the same data path. I built it so that a shift is injected exactly where we say, the test data never leaks into training, and 525,700 GPU forecasts can be scored on a laptop without a GPU. Pick a step.</p>
+    <div class="arch" id="arch" role="group" aria-label="Data pipeline stages"></div>
+    <div class="detail" id="arch-detail" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="row2">
+      <div class="card" id="bug-card">
+        <h3>The bug I caught</h3>
+        <p class="take">Our first electricity shifts were 6.6 times too big.</p>
+        <p style="margin:0 0 6px">A "severity 2" shift should move the load by two typical hour-to-hour changes. The first version measured "typical" with the plain standard deviation of load, which is mostly the daily cycle of day versus night. I switched it to the spread of <code>y[t] − y[t−24]</code> (same hour, previous day), measured on training data only.</p>
+        <div class="bug" id="bug"></div>
+        <p class="note">UCI electricity, training scale and the resulting severity-2 mean shift. Before the fix, every UCI shift was an easy, cartoonish jump.</p>
+      </div>
+      <div class="card">
+        <h3>Where the lockdown lands</h3>
+        <p class="take">466 hours into the test set, with zero missing hours.</p>
+        <p style="margin:0 0 6px">ENTSO-E's Italian load, from Open Power System Data, January 2019 to May 2020: 12,408 hourly values, split by time into train, calibration and test. The loader checks duplicates and gaps before anything trains, and the lockdown marker has to fall inside the test segment.</p>
+        <div class="strip" id="strip" role="img" aria-label="Timeline: training is the first 60% of hours, calibration the next 20%, test the last 20%. Test starts at hour 9,926 and the lockdown marker is at hour 10,392."></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Who did what</h2>
+    <div class="who">
+      <div><b>Anish Shirodkar</b><span>Project lead. Models (LSTM, GRU, MLP, quantile LSTM), the conformal methods and the metrics.</span></div>
+      <div class="me"><b>Anand Patel (me)</b><span>Data engineering. AR(1), UCI and ENTSO-E loaders, shift injection, the severity fix, and the Chronos GPU pipeline. Wrote the report's Data section.</span></div>
+      <div><b>Santanu Agarwal</b><span>Experiment infrastructure. Configs, the runner and seeding, results and plotting.</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What to keep in mind</h2>
+    <div class="card">
+      <ul class="cav">
+        <li><b>ACI's 90% is partly bought with infinite ranges.</b> On UCI at γ = 0.1, half of the post-shift ranges were infinite, and the finite ones covered only 74%.</li>
+        <li><b>Capped widths are a lower bound.</b> The cap doesn't grow with the shift, which is why some synthetic ratios fall below 1.</li>
+        <li><b>Chronos may have seen UCI before.</b> Its pretraining data includes UCI electricity, so its UCI results may be optimistic. I flagged this in the report.</li>
+        <li><b>The lockdown happened once.</b> ENTSO-E's five seeds vary only the model's training, not the event.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <p>ML II, Fall 2026, Rutgers University. Data: <a href="https://doi.org/10.24432/C58C86">UCI ElectricityLoadDiagrams20112014</a> and <a href="https://doi.org/10.25832/time_series/2020-10-06">Open Power System Data</a>. Chronos-T5 Small by Amazon.</p>
+    <p><a href="https://github.com/Anish0104/Aci-regime-shifts">Project repository</a> (hosted by Anish Shirodkar) · <a href="https://github.com/Anish0104/Aci-regime-shifts/blob/main/docs/anand.md">My contribution notes</a> · <a href="../../">Back to the town</a></p>
+  </footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const fmt=n=>n==null?'–':Math.round(n).toLocaleString('en-US');
+const fp=(x,d=1)=>x==null?'–':(100*x).toFixed(d)+'%';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DS={ar1:'Synthetic AR(1)',uci:'UCI electricity (Portugal)',entsoe:'Italy, COVID lockdown'};
+const DSS={ar1:'AR(1)',uci:'UCI',entsoe:'Italy'};
+const MOD={lstm:'LSTM',gru:'GRU',mlp:'MLP',cqr:'LSTM quantile (CQR)',chronos:'Chronos (pretrained)'};
+const GAM=[0.001,0.005,0.01,0.05,0.1];
+let D=null;
+const state={simShift:'mean',simGamma:0.01,covid:'a05',gds:'uci',sds:'uci',mds:'uci',mm:'inf'};
+
+function el(tag,attrs={},parent){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function svgRoot(w,hh,label){ return el('svg',{viewBox:`0 0 ${w} ${hh}`,role:'img','aria-label':label}); }
+function txt(parent,x,y,s,attrs={}){ const t=el('text',{x,y,...attrs},parent); t.textContent=s; return t; }
+function h(tag,cls,text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+const lin=(d0,d1,r0,r1)=>v=>r0+(v-d0)/(d1-d0)*(r1-r0);
+
+/* ---------- tooltip ---------- */
+const tip=$('tip');
+function showTip(ev,head,lines){
+  tip.replaceChildren(h('span','t',head));
+  for(const [val,label,color] of lines){
+    const r=h('div','r');
+    if(color){ const k=h('i','k'); k.style.background=color; r.appendChild(k); }
+    r.append(h('b',null,val),h('span',null,label)); tip.appendChild(r);
+  }
+  tip.classList.add('on');
+  let x,y;
+  if(ev.clientX!=null && ev.type!=='focus'){ x=ev.clientX; y=ev.clientY; }
+  else { const bb=ev.target.getBoundingClientRect(); x=bb.left+bb.width/2; y=bb.top; }
+  const w=tip.offsetWidth,hh=tip.offsetHeight;
+  tip.style.left=Math.min(window.innerWidth-w-8,Math.max(8,x+14))+'px';
+  tip.style.top=Math.max(8,(y-hh-14<8?y+18:y-hh-14))+'px';
+}
+function hideTip(){ tip.classList.remove('on'); }
+function hover(node,fn){ node.addEventListener('pointermove',fn); node.addEventListener('focus',fn); node.addEventListener('pointerleave',hideTip); node.addEventListener('blur',hideTip); }
+function segs(id,opts,key,render,label){
+  const box=$(id); box.replaceChildren();
+  if(label) box.appendChild(h('span','lbl',label));
+  for(const [v,text] of opts){
+    const b=h('button','seg',text); b.type='button';
+    b.setAttribute('aria-pressed',state[key]===v); b.onclick=()=>{ state[key]=v; segs(id,opts,key,render,label); render(); };
+    box.appendChild(b);
+  }
+}
+function table(id,head,body){
+  const t=$(id); t.replaceChildren();
+  const tr=h('tr'); head.forEach(x=>tr.appendChild(h('th',null,x)));
+  const th=h('thead'); th.appendChild(tr); t.appendChild(th);
+  const tb=h('tbody'); body.forEach(r=>{ const row=h('tr'); r.forEach(c=>row.appendChild(h('td',null,c))); tb.appendChild(row); }); t.appendChild(tb);
+}
+function legend(id,items){
+  const box=$(id); box.replaceChildren();
+  items.forEach(([label,color,kind])=>{ const s=h('span'); const i=h('i');
+    if(kind==='dash') i.style.background=`repeating-linear-gradient(90deg,${color} 0 5px,transparent 5px 8px)`;
+    else if(kind==='band'){ i.style.height='10px'; i.style.vertical='0'; i.style.background=`color-mix(in srgb,${color} 30%,transparent)`; i.style.border=`1.5px solid ${color}`; i.style.verticalAlign='-1px'; }
+    else if(kind==='dot'){ i.style.width='10px'; i.style.height='10px'; i.style.borderRadius='50%'; i.style.background=color; i.style.verticalAlign='0'; }
+    else i.style.background=color;
+    s.append(i,label); box.appendChild(s); });
+}
+function countTo(e,N,dec=0,suffix=''){
+  const f=v=>(dec?v.toFixed(dec):fmt(v))+suffix;
+  if(reduced){ e.textContent=f(N); return; }
+  const t0=performance.now(); const st=t=>{ const k=Math.min(1,(t-t0)/900),q=1-Math.pow(1-k,3); e.textContent=f(N*q); if(k<1) requestAnimationFrame(st); }; requestAnimationFrame(st);
+}
+function hatch(svg,id,color){
+  const defs=el('defs',{},svg); const p=el('pattern',{id,width:6,height:6,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);
+  el('rect',{width:6,height:6,fill:`color-mix(in srgb,${color} 12%,transparent)`},p);
+  el('line',{x1:0,y1:0,x2:0,y2:6,stroke:color,'stroke-width':1.6,opacity:.55},p);
+}
+function yaxis(s,y,ticks,x0,x1,f){ ticks.forEach(v=>{ el('line',{x1:x0,x2:x1,y1:y(v),y2:y(v),class:'gl'},s); txt(s,x0-6,y(v)+4,f(v),{'text-anchor':'end'}); }); }
+
+/* ---------- hero art ---------- */
+function drawArt(){
+  const s=svgRoot(520,360,''); s.setAttribute('aria-hidden','true');
+  hatch(s,'hz','var(--s1)');
+  // cloud
+  const g0=el('g',{class:'drift'},s);
+  el('path',{d:'M380 58 a18 18 0 0 1 16-26 a22 22 0 0 1 40-4 a17 17 0 0 1 24 14 a14 14 0 0 1-4 28 h-66 a14 14 0 0 1-10-12z',fill:'var(--cloud)',stroke:'var(--ink)','stroke-width':2},g0);
+  // card
+  el('rect',{x:26,y:76,width:470,height:250,rx:16,fill:'var(--art)'},s);
+  el('rect',{x:20,y:70,width:470,height:250,rx:16,fill:'var(--panel)',stroke:'var(--ink)','stroke-width':2},s);
+  txt(s,40,98,'forecast · 90% range',{style:'font:600 12px var(--mono);fill:var(--ink)'});
+  // series
+  let sd=7; const rnd=()=>{ sd=(sd*9301+49297)%233280; return sd/233280-.5; };
+  const N=64, X=i=>48+i*6.6, SH=26;
+  const ys=[]; for(let i=0;i<N;i++){ const base=i<SH?236:150; ys.push(base+rnd()*26+Math.sin(i*.7)*8); }
+  const up=[],lo=[];
+  for(let i=0;i<N;i++){
+    let c=236,w=26;
+    if(i>=SH+5){ const k=Math.min(1,(i-SH-5)/9); c=236-k*58; w=26+k*58-Math.max(0,(i-SH-16))*2.4; if(i>SH+16){ c=Math.max(150,c-(i-SH-16)*3.2); } }
+    up.push([X(i),c-w]); lo.push([X(i),c+w]);
+  }
+  const g=el('g',{},s); const clipR=el('rect',{x:40,y:80,width:440,height:236,class:'reveal'});
+  const cp=el('clipPath',{id:'rv'},el('defs',{},s)); cp.appendChild(clipR);
+  g.setAttribute('clip-path','url(#rv)');
+  const gg=el('g',{class:'fadeout'},g);
+  el('polygon',{points:up.concat(lo.slice().reverse()).map(p=>p.join(',')).join(' '),fill:'color-mix(in srgb,var(--band) 22%,transparent)',stroke:'none'},gg);
+  el('polyline',{points:up.map(p=>p.join(',')).join(' '),fill:'none',stroke:'var(--band)','stroke-width':2},gg);
+  el('polyline',{points:lo.map(p=>p.join(',')).join(' '),fill:'none',stroke:'var(--band)','stroke-width':2},gg);
+  el('polyline',{points:ys.map((y,i)=>X(i)+','+y.toFixed(1)).join(' '),fill:'none',stroke:'var(--ink)','stroke-width':2.4,'stroke-linejoin':'round'},gg);
+  ys.forEach((y,i)=>{ if(y<up[i][1]||y>lo[i][1]){ el('circle',{cx:X(i),cy:y,r:4.5,fill:'var(--s2)',stroke:'var(--ink)','stroke-width':1.4},gg); } });
+  // shift marker
+  const zx=X(SH)-3;
+  const z=el('g',{class:'zap'},s);
+  el('line',{x1:zx,x2:zx,y1:112,y2:304,stroke:'var(--s2)','stroke-width':2,'stroke-dasharray':'5 4'},z);
+  el('path',{d:`M${zx+2} 100 l-10 16 h8 l-6 14 l14 -19 h-8 l6 -11z`,fill:'var(--up)',stroke:'var(--ink)','stroke-width':1.6,'stroke-linejoin':'round'},z);
+  txt(s,zx+12,114,'regime shift',{class:'zap',style:'font:600 11.5px var(--mono);fill:var(--ink)'});
+  txt(s,X(SH+13),300,'ACI widens the range',{class:'zap','text-anchor':'middle',style:'font:600 11px var(--mono);fill:var(--ink2)'});
+  // coverage badge
+  el('rect',{x:368,y:86,width:110,height:28,rx:14,fill:'var(--panel)',stroke:'var(--ink)','stroke-width':2},s);
+  el('circle',{cx:384,cy:100,r:5,fill:'var(--s3)',class:'blink'},s);
+  txt(s,394,104.5,'90% · kept',{style:'font:600 11.5px var(--mono);fill:var(--ink)'});
+  // weather vane (nod to the town building)
+  const v=el('g',{transform:'translate(70 30)'},s);
+  el('line',{x1:0,y1:40,x2:0,y2:8,stroke:'var(--ink)','stroke-width':2.5},v);
+  const vg=el('g',{class:'vane'},v);
+  el('line',{x1:-18,y1:8,x2:18,y2:8,stroke:'var(--ink)','stroke-width':2.5},vg);
+  el('path',{d:'M18 3 l8 5 -8 5z',fill:'var(--ink)'},vg);
+  el('path',{d:'M-20 1 l7 7 -7 7 h-5 l7 -7 -7 -7z',fill:'var(--s2)',stroke:'var(--ink)','stroke-width':1.2},vg);
+  $('art').replaceChildren(s);
+}
+
+/* ---------- simulator ---------- */
+function mulberry(a){ return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+let SIM={seed:11,i:0,raf:null,data:null,playing:false};
+function simulate(){
+  const r=mulberry(SIM.seed); const gauss=()=>{ let u=0,v=0; while(!u) u=r(); while(!v) v=r(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+  const PHI=.7, SD=1/Math.sqrt(1-PHI*PHI), NC=500, NT=600, T0=150, A=.1, G=state.simGamma;
+  let y=0; const cal=[];
+  for(let k=0;k<200;k++) y=PHI*y+gauss();
+  for(let k=0;k<NC;k++){ const ny=PHI*y+gauss(); cal.push(Math.abs(ny-PHI*y)); y=ny; }
+  cal.sort((a,b)=>a-b);
+  const q=alpha=>{ const k=Math.ceil((NC+1)*(1-alpha)); if(k>NC) return Infinity; if(k<1) return 0; return cal[k-1]; };
+  const qs=q(A); let at=A; const out=[];
+  for(let t=0;t<NT;t++){
+    const on=t>=T0; const mu=on&&state.simShift==='mean'?4*SD:0; const sc=on&&state.simShift==='variance'?3:1;
+    const yhat=PHI*y; const ny=mu+PHI*(y-mu)+sc*gauss();
+    const qa=q(at); const hitS=Math.abs(ny-yhat)<=qs, hitA=Math.abs(ny-yhat)<=qa;
+    out.push({t,y:ny,yhat,qs,qa,hitS,hitA,at});
+    at=at+G*(A-(hitA?0:1)); y=ny;
+  }
+  const W=50; out.forEach((o,i)=>{ if(i>=W-1){ let s=0,a=0; for(let k=i-W+1;k<=i;k++){ s+=out[k].hitS; a+=out[k].hitA; } o.cs=s/W; o.ca=a/W; } });
+  SIM.data={out,T0,W,qs};
+}
+function simDraw(n){
+  const {out,T0,qs}=SIM.data; const NAR=innerWidth<640; const W=NAR?420:720,H=NAR?230:250,ml=34,mr=10,mt=16,mb=24;
+  const all=out.map(o=>o.y); let lo=Math.min(...all), hi=Math.max(...all); const pad=(hi-lo)*.08; lo-=pad; hi+=pad;
+  const x=lin(0,out.length-1,ml,W-mr), y=lin(lo,hi,H-mb,mt), cl=v=>Math.max(mt,Math.min(H-mb,v));
+  const s=svgRoot(W,H,'Simulated series with split conformal and ACI 90% ranges'); hatch(s,'hs','var(--s1)');
+  const tk=[]; const st=(hi-lo)>20?5:2; for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st) tk.push(v);
+  yaxis(s,y,tk,ml,W-mr,v=>v.toFixed(0));
+  const sh=x(T0); el('line',{x1:sh,x2:sh,y1:mt,y2:H-mb,stroke:'var(--ink2)','stroke-dasharray':'4 4'},s); txt(s,sh+5,mt-4,'shift',{style:'font:600 11px var(--mono);fill:var(--ink)'});
+  (NAR?[0,150,599]:[0,150,300,450,599]).forEach(t=>txt(s,x(t),H-6,t===0?'step 0':String(t),{'text-anchor':t===0?'start':t===599?'end':'middle'}));
+  const vis=out.slice(0,n); if(!vis.length){ $('sim').replaceChildren(s); return s; }
+  // ACI band (clamped), with hatch where infinite
+  const up=vis.map(o=>[x(o.t),cl(y(o.yhat+o.qa))]), dn=vis.map(o=>[x(o.t),cl(y(o.yhat-o.qa))]);
+  let seg=[]; const flush=()=>{ if(seg.length){ const U=seg.map(i=>up[i]), Dn=seg.map(i=>dn[i]).reverse(); el('polygon',{points:U.concat(Dn).map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '),fill:'color-mix(in srgb,var(--s1) 20%,transparent)'},s); el('polyline',{points:U.map(p=>p.join(',')).join(' '),fill:'none',stroke:'var(--s1)','stroke-width':1.5},s); el('polyline',{points:seg.map(i=>dn[i].join(',')).join(' '),fill:'none',stroke:'var(--s1)','stroke-width':1.5},s); } seg=[]; };
+  vis.forEach((o,i)=>{ if(isFinite(o.qa)) seg.push(i); else flush(); }); flush();
+  let run=null; const dx=x(1)-x(0);
+  vis.forEach((o,i)=>{ const inf=!isFinite(o.qa); if(inf&&run==null) run=i; if((!inf||i===vis.length-1)&&run!=null){ const e=inf?i:i-1; el('rect',{x:x(vis[run].t)-dx/2,y:mt,width:(e-run+1)*dx,height:H-mb-mt,fill:'url(#hs)'},s); run=null; } });
+  // split band edges
+  ['+','-'].forEach(sg=>el('polyline',{points:vis.map(o=>x(o.t).toFixed(1)+','+cl(y(o.yhat+(sg==='+'?qs:-qs))).toFixed(1)).join(' '),fill:'none',stroke:'var(--s2)','stroke-width':2,'stroke-dasharray':'5 3'},s));
+  el('polyline',{points:vis.map(o=>x(o.t).toFixed(1)+','+y(o.y).toFixed(1)).join(' '),fill:'none',stroke:'var(--ink)','stroke-width':1.1,'stroke-linejoin':'round'},s);
+  const ch=el('line',{x1:0,x2:0,y1:mt,y2:H-mb,class:'crosshair',opacity:0},s);
+  const ov=el('rect',{x:ml,y:mt,width:W-ml-mr,height:H-mt-mb,fill:'transparent',tabindex:0},s);
+  hover(ov,ev=>{ const bb=s.getBoundingClientRect(); const px=ev.clientX!=null&&ev.type!=='focus'?(ev.clientX-bb.left)*W/bb.width:x(n-1);
+    const i=Math.max(0,Math.min(n-1,Math.round((px-ml)/dx))); const o=out[i]; ch.setAttribute('x1',x(i)); ch.setAttribute('x2',x(i)); ch.setAttribute('opacity',1);
+    showTip(ev,`step ${i}${i>=T0?' · after the shift':''}`,[[o.y.toFixed(2),'actual'],[`± ${qs.toFixed(2)}`,o.hitS?'split conformal · hit':'split conformal · miss','var(--s2)'],[isFinite(o.qa)?`± ${o.qa.toFixed(2)}`:'± ∞',o.hitA?'ACI · hit':'ACI · miss','var(--s1)']]); });
+  ov.addEventListener('pointerleave',()=>ch.setAttribute('opacity',0));
+  $('sim').replaceChildren(s);
+  // rolling coverage
+  const H2=NAR?130:150, y2=lin(0,1,H2-22,8); const c=svgRoot(W,H2,'Rolling coverage over the last 50 steps');
+  yaxis(c,y2,[0,.5,1],ml,W-mr,v=>Math.round(v*100)+'%');
+  el('line',{x1:ml,x2:W-mr,y1:y2(.9),y2:y2(.9),stroke:'var(--ink)','stroke-dasharray':'2 4','stroke-width':1.5},c); txt(c,ml+4,y2(.9)-5,'target 90%',{style:'font:600 11px var(--mono);fill:var(--ink)'});
+  el('line',{x1:sh,x2:sh,y1:8,y2:H2-22,stroke:'var(--ink2)','stroke-dasharray':'4 4'},c);
+  const cv=vis.filter(o=>o.cs!=null);
+  [['cs','var(--s2)','split'],['ca','var(--s1)','ACI']].forEach(([k,col,lab])=>{ if(!cv.length) return;
+    el('polyline',{points:cv.map(o=>x(o.t).toFixed(1)+','+y2(o[k]).toFixed(1)).join(' '),fill:'none',stroke:col,'stroke-width':2},c);
+    const L=cv[cv.length-1]; el('circle',{cx:x(L.t),cy:y2(L[k]),r:4,fill:col,stroke:'var(--panel)','stroke-width':2},c);
+  });
+  txt(c,W-mr,H2-6,'rolling coverage, last 50 steps',{'text-anchor':'end'});
+  $('sim-cov').replaceChildren(c);
+  // readouts
+  const post=out.slice(T0,Math.max(T0,n));
+  const box=$('sim-read'); box.replaceChildren();
+  const tile=(v,l,col)=>{ const d=h('div'); d.append(h('b',null,v)); const sp=h('span'); if(col){ const k=h('i','k'); k.style.background=col; sp.appendChild(k);} sp.append(l); d.appendChild(sp); box.appendChild(d); };
+  if(!post.length){ tile('90%','both methods cover about 90% before the shift'); tile('–','waiting for the shift at step 150'); return; }
+  const m=k=>post.reduce((a,o)=>a+o[k],0)/post.length;
+  tile(fp(m('hitS'),0),'split conformal coverage since the shift','var(--s2)');
+  tile(fp(m('hitA'),0),'ACI coverage since the shift','var(--s1)');
+  const inf=post.filter(o=>!isFinite(o.qa)).length/post.length; tile(fp(inf,0),'of ACI ranges since the shift were infinite');
+  let rec=null; for(let i=T0;i<n;i++){ const o=out[i]; if(o.ca!=null&&o.ca<.88){ rec=null; for(let j=i;j<n;j++){ let ok=true; for(let k=j;k<Math.min(n,j+50);k++){ if(out[k].ca<.88){ ok=false; break; } } if(ok&&j+50<=n){ rec=j; break; } } break; } }
+  tile(rec==null?'–':(rec-T0)+' steps','until ACI was back at 88%+ for 50 steps');
+}
+function simCtl(){
+  segs('sim-shift',[['mean','Mean shift'],['variance','Variance shift']],'simShift',()=>simRun(),'Shift');
+  segs('sim-gamma',[[0.005,'γ 0.005'],[0.01,'γ 0.01'],[0.05,'γ 0.05']],'simGamma',()=>simRun(),'ACI rate');
+  const box=$('sim-play'); box.replaceChildren();
+  const b1=h('button','seg','↻ Replay'); b1.type='button'; b1.setAttribute('aria-pressed','false'); b1.onclick=()=>simRun();
+  const b2=h('button','seg','🎲 New seed'); b2.type='button'; b2.setAttribute('aria-pressed','false'); b2.onclick=()=>{ SIM.seed=(SIM.seed*48271)%2147483647; simRun(); };
+  box.append(b1,b2);
+}
+function simRun(){
+  cancelAnimationFrame(SIM.raf); simulate();
+  const N=SIM.data.out.length;
+  if(reduced){ simDraw(N); return; }
+  SIM.i=0; let last=0;
+  const stp=t=>{ if(t-last>33){ SIM.i=Math.min(N,SIM.i+6); simDraw(SIM.i); last=t; } if(SIM.i<N) SIM.raf=requestAnimationFrame(stp); };
+  SIM.raf=requestAnimationFrame(stp);
+}
+function simInit(){
+  legend('sim-leg',[['actual value','var(--ink)'],['split conformal range','var(--s2)','dash'],['ACI range','var(--s1)','band']]);
+  simCtl(); simulate(); simDraw(0);
+  const io=new IntersectionObserver(es=>{ if(es[0].isIntersecting){ simRun(); io.disconnect(); } },{threshold:.35});
+  io.observe($('sim-card'));
+}
+
+/* ---------- COVID ---------- */
+const CM={split:['Split conformal','var(--s2)'],a01:['ACI, γ 0.01','var(--s1)'],a05:['ACI, γ 0.05','var(--s3)']};
+function covid(){
+  const C=D.covid, n=C.load.length, t0=Date.parse(C.start+':00Z'), HR=36e5, tm=i=>t0+i*HR;
+  const NAR=innerWidth<640; const W=NAR?380:1000,ml=NAR?40:48,mr=NAR?58:120,H1=NAR?200:260,gap=34,H2=NAR?150:190,H=H1+gap+H2+24;
+  const x=lin(0,n-1,ml,W-mr);
+  const sel=C[state.covid];
+  const lows=C.pred.map((p,i)=>p-sel.w[i]/2), highs=C.pred.map((p,i)=>p+sel.w[i]/2);
+  const y1=lin(15,Math.max(48,Math.ceil(Math.max(...highs)/1000/5)*5),H1,14);
+  const y2=lin(.6,1,H1+gap+H2,H1+gap);
+  const s=svgRoot(W,H,'Italian hourly electricity load around the March 2020 lockdown with forecast ranges, and rolling coverage of each method');
+  yaxis(s,y1,[20,30,40,50].filter(v=>y1(v)>=10),ml,W-mr,v=>v+' GW');
+  txt(s,ml,10,'hourly load',{style:'font:600 11px var(--mono);fill:var(--ink)'});
+  yaxis(s,y2,[.6,.7,.8,.9,1],ml,W-mr,v=>Math.round(v*100)+'%');
+  txt(s,ml,H1+gap-8,'share of last 100 hours inside the range',{style:'font:600 11px var(--mono);fill:var(--ink)'});
+  // date ticks
+  for(let i=0;i<n;i++){ const d=new Date(tm(i)); if(d.getUTCHours()===0&&(d.getUTCDate()===1||(!NAR&&d.getUTCDate()===15))){
+    el('line',{x1:x(i),x2:x(i),y1:H1+gap+H2,y2:H1+gap+H2+5,stroke:'var(--ink2)'},s);
+    txt(s,x(i),H-4,d.toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric'}),{'text-anchor':'middle'}); } }
+  // band
+  const P=(arr,f)=>arr.map((v,i)=>x(i).toFixed(1)+','+f(v).toFixed(1)).join(' ');
+  const col=CM[state.covid][1];
+  el('polygon',{points:P(highs,v=>y1(v/1000))+' '+highs.map((_,k)=>{const i=n-1-k; return x(i).toFixed(1)+','+y1(lows[i]/1000).toFixed(1);}).join(' '),fill:`color-mix(in srgb,${col} 45%,transparent)`,stroke:col,'stroke-width':.6},s);
+  el('polyline',{points:P(C.load,v=>y1(v/1000)),fill:'none',stroke:'var(--ink)','stroke-width':.8,'stroke-linejoin':'round'},s);
+  // infinite ticks
+  sel.inf.forEach((v,i)=>{ if(v>0) el('line',{x1:x(i),x2:x(i),y1:14,y2:22,stroke:col,'stroke-width':1.5},s); });
+  // lockdown marker
+  const lx=x(C.marker_idx);
+  [[14,H1],[H1+gap,H1+gap+H2]].forEach(([a,b])=>el('line',{x1:lx,x2:lx,y1:a,y2:b,stroke:'var(--ink)','stroke-width':1.5,'stroke-dasharray':'5 4'},s));
+  txt(s,lx+6,36,'Italy locks down · Mar 9',{style:'font:600 11.5px var(--mono);fill:var(--ink)'});
+  // coverage lines
+  el('line',{x1:ml,x2:W-mr,y1:y2(.9),y2:y2(.9),stroke:'var(--ink)','stroke-dasharray':'2 4','stroke-width':1.5},s);
+  const ends=[];
+  ['split','a01','a05'].forEach(k=>{ const cv=C[k].cov; let d='',pen=false;
+    cv.forEach((v,i)=>{ if(v==null){ pen=false; return; } d+=(pen?'L':'M')+x(i).toFixed(1)+' '+y2(v).toFixed(1); pen=true; });
+    el('path',{d,fill:'none',stroke:CM[k][1],'stroke-width':k===state.covid?2.4:1.6,opacity:k===state.covid?1:.85},s);
+    ends.push([k,y2(cv[n-1])]); });
+  // direct end labels, de-collided
+  ends.sort((a,b)=>a[1]-b[1]); for(let i=1;i<ends.length;i++) if(ends[i][1]-ends[i-1][1]<13) ends[i][1]=ends[i-1][1]+13;
+  ends.forEach(([k,yy])=>{ txt(s,W-mr+6,yy+4,NAR?CM[k][0].replace('ACI, γ ','γ ').replace('Split conformal','split'):CM[k][0].replace('ACI, ','ACI '),{style:'font:600 11px var(--mono);fill:var(--ink)'}); });
+  // hover
+  const ch=el('line',{x1:0,x2:0,y1:14,y2:H1+gap+H2,class:'crosshair',opacity:0},s);
+  const ov=el('rect',{x:ml,y:0,width:W-ml-mr,height:H1+gap+H2,fill:'transparent',tabindex:0},s);
+  hover(ov,ev=>{ const bb=s.getBoundingClientRect(); const px=ev.clientX!=null&&ev.type!=='focus'?(ev.clientX-bb.left)*W/bb.width:lx;
+    const i=Math.max(0,Math.min(n-1,Math.round((px-ml)/(W-ml-mr)*(n-1)))); ch.setAttribute('x1',x(i)); ch.setAttribute('x2',x(i)); ch.setAttribute('opacity',1);
+    const d=new Date(tm(i)).toLocaleString('en-US',{timeZone:'UTC',month:'short',day:'numeric',hour:'numeric'})+' UTC';
+    const L=[[fmt(C.load[i])+' MW','actual load'],[fmt(C.pred[i])+' MW','LSTM forecast']];
+    ['split','a01','a05'].forEach(k=>L.push([C[k].cov[i]==null?'–':fp(C[k].cov[i],0),CM[k][0]+' · range '+fmt(C[k].w[i])+' MW'+(C[k].inf[i]>0?' (∞ in some seeds)':''),CM[k][1]]));
+    showTip(ev,d,L); });
+  ov.addEventListener('pointerleave',()=>ch.setAttribute('opacity',0));
+  $('covid').replaceChildren(s);
+  // take
+  const low=k=>{ let m=1,at=0; C[k].cov.forEach((v,i)=>{ if(v!=null&&i>C.marker_idx&&v<m){ m=v; at=i; } }); return [m,at]; };
+  const [ms,mi]=low('split'),[ma]=low('a01'),[mb]=low('a05');
+  $('covid-take').textContent=`After the lockdown, split conformal's coverage sank to ${fp(ms,0)} by ${new Date(tm(mi)).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric'})}. ACI never dropped below ${fp(Math.min(ma,mb),0)}, because it widened its range within days.`;
+  legend('covid-leg',[['actual load','var(--ink)'],[CM[state.covid][0]+' range',col,'band'],...['split','a01','a05'].map(k=>[CM[k][0]+' coverage',CM[k][1]]),['target 90%','var(--ink)','dash']]);
+  // daily table
+  const rowsT=[]; for(let i=0;i<n;i+=24){ const j=Math.min(n,i+24); const avg=a=>a.slice(i,j).reduce((p,v)=>p+(v??0),0)/(j-i);
+    const covAt=k=>{ const v=C[k].cov[j-1]; return v==null?'–':fp(v,0); };
+    rowsT.push([new Date(tm(i)).toISOString().slice(0,10),fmt(avg(C.load)),fmt(avg(C.pred)),covAt('split'),covAt('a01'),covAt('a05')]); }
+  table('covid-tbl',['date (UTC)','mean load MW','mean forecast MW','split cov.','ACI 0.01 cov.','ACI 0.05 cov.'],rowsT);
+}
+
+/* ---------- gamma small multiples ---------- */
+function gamma(){
+  const R=D.gamma.filter(r=>r.ds===state.gds);
+  const aci=GAM.map(g=>R.find(r=>r.m==='ACI gamma='+g));
+  const sp=R.find(r=>r.m==='Split CP'), or=R.find(r=>r.m.startsWith('Oracle'));
+  const M=[
+    ['cov','Coverage after the shift','Higher is better. The dotted line is the 90% target.',v=>fp(v,0),[['Split conformal',sp.cov,'var(--s2)'],['',.9,'var(--ink)']],0],
+    ['rec','Steps to recover','From the lowest point back to 88%. Lower is faster.',v=>fmt(v),[['post-shift oracle',or.rec,'var(--ink)']],1],
+    ['inf','Infinite ranges','Share of post-shift ranges that were infinite.',v=>v.toFixed(0)+'%',[],2],
+    ['wc','Width vs oracle (capped)','Range width ÷ the oracle\'s. 1 means no extra cost.',v=>v.toFixed(2)+'×',[['oracle',1,'var(--ink)'],['Split conformal',sp.wc,'var(--s2)']],3],
+  ];
+  const box=$('gamma'); box.replaceChildren();
+  M.forEach(([k,title,sub,f,refs])=>{
+    const d=h('div'); d.append(h('h4',null,title),h('p',null,sub));
+    const NAR=innerWidth<640; const W=NAR?320:420,H=NAR?200:230,ml=44,mr=14,mt=16,mb=30;
+    const vals=aci.map(r=>r[k]).filter(v=>v!=null), rv=refs.map(r=>r[1]).filter(v=>v!=null);
+    let lo=Math.min(...vals,...rv), hi=Math.max(...vals,...rv);
+    if(k==='cov'){ lo=Math.max(0,Math.floor(lo*10)/10-.05); hi=1; } else { lo=0; hi=hi*1.12; }
+    const x=i=>ml+i*(W-ml-mr)/4, y=lin(lo,hi,H-mb,mt);
+    const s=svgRoot(W,H,title+' by γ for '+DS[state.gds]);
+    const st=k==='cov'?.1:k==='rec'?(hi>400?200:hi>200?100:50):k==='inf'?(hi>30?20:5):(hi>2?1:.5);
+    const tk=[]; for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st) tk.push(+v.toFixed(3));
+    yaxis(s,y,tk,ml,W-mr,k==='cov'?(v=>Math.round(v*100)+'%'):k==='inf'?(v=>v+'%'):k==='wc'?(v=>v+'×'):(v=>fmt(v)));
+    GAM.forEach((g,i)=>txt(s,x(i),H-10,String(g),{'text-anchor':'middle'}));
+    txt(s,W-mr,H,'γ',{'text-anchor':'end'});
+    refs.forEach(([lab,v,col])=>{ if(v==null) return; el('line',{x1:ml,x2:W-mr,y1:y(v),y2:y(v),stroke:col,'stroke-width':1.6,'stroke-dasharray':col==='var(--s2)'?'5 3':'2 4'},s);
+      if(!lab) return; txt(s,W-mr,y(v)+(y(v)<mt+14?13:-5),lab,{'text-anchor':'end',style:'font:600 10.5px var(--mono);fill:var(--ink)'}); });
+    const pts=aci.map((r,i)=>r[k]==null?null:[x(i),y(r[k])]);
+    el('polyline',{points:pts.filter(Boolean).map(p=>p.join(',')).join(' '),fill:'none',stroke:'var(--s1)','stroke-width':2},s);
+    aci.forEach((r,i)=>{ if(r[k]==null) return; const g=el('g',{tabindex:0},s);
+      el('circle',{cx:x(i),cy:y(r[k]),r:14,fill:'transparent'},g); el('circle',{cx:x(i),cy:y(r[k]),r:5,fill:'var(--s1)',stroke:'var(--panel)','stroke-width':2},g);
+      hover(g,ev=>showTip(ev,`ACI, γ = ${GAM[i]} · ${DSS[state.gds]}`,[[fp(r.cov,1),'coverage'],[fmt(r.rec)+' steps','to recover'+(r.unrec?` (${r.unrec} of ${r.runs} runs never did)`:'')],[r.inf.toFixed(1)+'%','infinite ranges'],[fp(r.fcov,1),'coverage of finite ranges only'],[r.wc.toFixed(2)+'×','capped width vs oracle']])); });
+    const first=aci[0][k], last=aci[4][k]; if(first!=null&&last!=null){ const lab=(xx,yy,v,anc)=>{ let ty=k==='cov'?yy+20:yy-11; if(ty<mt+10) ty=yy+19; if(ty>H-mb-6) ty=yy-11; txt(s,xx,ty,v,{'text-anchor':anc,class:'vlabel'}); }; lab(x(4)-4,y(last),f(last),'end'); lab(x(0)+4,y(first),f(first),'start'); }
+    d.appendChild(s); box.appendChild(d);
+  });
+  const a=aci[0], b=aci[4];
+  $('gamma-take').textContent=`${DS[state.gds]}: going from γ 0.001 to 0.1 cuts recovery from ${fmt(a.rec)} to ${fmt(b.rec)} steps, but infinite ranges rise from ${a.inf.toFixed(0)}% to ${b.inf.toFixed(0)}% and the capped width goes from ${a.wc.toFixed(2)}× to ${b.wc.toFixed(2)}× the oracle's.`;
+  table('gamma-tbl',['method','coverage','finite-only cov.','infinite','recovery','unrecovered','width ÷ oracle (capped)'],R.map(r=>[r.m.replace('gamma=','γ '),fp(r.cov,1),fp(r.fcov,1),r.inf.toFixed(1)+'%',r.rec==null?'never':fmt(r.rec),`${r.unrec}/${r.runs}`,r.wc.toFixed(2)+'×']));
+}
+
+/* ---------- shift types ---------- */
+function shifts(){
+  const R=D.shifts.filter(r=>r.ds===state.sds);
+  const NAR=innerWidth<640; const W=NAR?360:520,ml=NAR?128:150,mr=20,rh=34,mt=8,H=mt+R.length*rh+28;
+  const x=lin(0,1,ml,W-mr); const s=svgRoot(W,H,'Coverage after each shift type for split conformal and ACI');
+  [0,.25,.5,.75,1].forEach(v=>{ el('line',{x1:x(v),x2:x(v),y1:mt,y2:H-24,class:'gl'},s); txt(s,x(v),H-8,Math.round(v*100)+'%',{'text-anchor':'middle'}); });
+  R.forEach((r,i)=>{ const yy=mt+i*rh, g=el('g',{tabindex:0,class:'bar-row'},s);
+    el('rect',{x:0,y:yy,width:W,height:rh,fill:'transparent'},g);
+    txt(g,ml-10,yy+rh/2+4,`${r.type==='mean'?'Mean':'Variance'} · ${r.speed} · ×${r.sev}`,{'text-anchor':'end',style:'font:500 12px var(--sans);fill:var(--ink)'});
+    el('rect',{x:x(0),y:yy+8,width:Math.max(0,x(r.split)-x(0)),height:rh-16,rx:4,fill:'var(--s2)',class:'bar'},g);
+    txt(g,x(r.split)+(r.split<.2?6:-6),yy+rh/2+4,fp(r.split,0),{'text-anchor':r.split<.2?'start':'end',style:`font:600 11px var(--mono);fill:${r.split<.2?'var(--ink)':'#1f1b2e'}`});
+    el('circle',{cx:x(r.aci),cy:yy+rh/2,r:6,fill:'var(--s1)',stroke:'var(--panel)','stroke-width':2},g);
+    hover(g,ev=>showTip(ev,`${r.type} shift · ${r.speed} · severity ${r.sev}`,[[fp(r.split,1),'split conformal','var(--s2)'],[fp(r.aci,1),'ACI γ 0.05','var(--s1)'],[r.inf.toFixed(0)+'%','of ACI ranges infinite'],[fmt(r.rec)+' steps','ACI recovery']]));
+  });
+  el('line',{x1:x(.9),x2:x(.9),y1:mt-4,y2:H-24,stroke:'var(--ink)','stroke-dasharray':'2 4','stroke-width':1.5},s);
+  $('shift').replaceChildren(s);
+  legend('shift-leg',[['split conformal','var(--s2)'],['ACI, γ 0.05','var(--s1)','dot'],['target 90%','var(--ink)','dash']]);
+  const worst=R.reduce((a,b)=>a.split<b.split?a:b);
+  const vm=t=>{ const a=R.filter(r=>r.type===t); return a.reduce((p,r)=>p+r.split,0)/a.length; };
+  $('shift-take').textContent=`Variance shifts are the nastiest: split conformal averaged ${fp(vm('variance'),0)} under them against ${fp(vm('mean'),0)} under mean shifts, and fell to ${fp(worst.split,0)} for an abrupt ×${worst.sev} ${worst.type} shift. ACI held about 90% in every case.`;
+  table('shift-tbl',['shift','speed','severity','split cov.','ACI cov.','ACI infinite','ACI recovery'],R.map(r=>[r.type,r.speed,'×'+r.sev,fp(r.split,1),fp(r.aci,1),r.inf.toFixed(1)+'%',fmt(r.rec)]));
+}
+
+/* ---------- forecasters ---------- */
+function models(){
+  const R=D.models.filter(r=>r.ds===state.mds);
+  const MM={inf:['Infinite ranges after the shift',r=>r.inf/100,v=>(v*100).toFixed(0)+'%'],wcs:['Capped width vs the shared oracle',r=>r.wcs,v=>v.toFixed(2)+'×'],rec:['Steps to recover',r=>r.rec,v=>fmt(v)]};
+  const [title,get,f]=MM[state.mm];
+  const NAR=innerWidth<640; const W=NAR?360:520,ml=NAR?130:150,mr=46,rh=34,mt=8,H=mt+R.length*rh+28;
+  const mx=Math.max(...R.map(get),state.mm==='wcs'?1:0)*1.05;
+  const x=lin(0,mx,ml,W-mr); const s=svgRoot(W,H,title+' by forecaster');
+  const st=state.mm==='inf'?.1:state.mm==='wcs'?.5:50; for(let v=0;v<=mx;v+=st){ el('line',{x1:x(v),x2:x(v),y1:mt,y2:H-24,class:'gl'},s); txt(s,x(v),H-8,f(v),{'text-anchor':'middle'}); }
+  R.forEach((r,i)=>{ const yy=mt+i*rh, v=get(r), g=el('g',{tabindex:0,class:'bar-row'},s);
+    el('rect',{x:0,y:yy,width:W,height:rh,fill:'transparent'},g);
+    txt(g,ml-10,yy+rh/2+4,MOD[r.model],{'text-anchor':'end',style:`font:${r.model==='chronos'?700:500} 12px var(--sans);fill:var(--ink)`});
+    el('rect',{x:x(0),y:yy+8,width:Math.max(0,x(v)-x(0)),height:rh-16,rx:4,fill:r.model==='chronos'?'var(--s3)':'var(--s1)',class:'bar'},g);
+    txt(g,x(v)+6,yy+rh/2+4,f(v),{class:'vlabel'});
+    hover(g,ev=>showTip(ev,MOD[r.model]+' · '+DSS[state.mds],[[fp(r.split,1),'split conformal coverage'],[fp(r.aci,1),'ACI γ 0.05 coverage'],[r.inf.toFixed(1)+'%','infinite ranges'],[r.wcs.toFixed(2)+'×','capped width vs shared oracle'],[fmt(r.rec)+' steps','to recover']]));
+  });
+  if(state.mm==='wcs'){ el('line',{x1:x(1),x2:x(1),y1:mt-4,y2:H-24,stroke:'var(--ink)','stroke-dasharray':'2 4','stroke-width':1.5},s); }
+  $('model').replaceChildren(s);
+  const ch=R.find(r=>r.model==='chronos'), others=R.filter(r=>r.model!=='chronos'), avg=k=>others.reduce((p,r)=>p+r[k],0)/others.length;
+  $('model-take').textContent=`At γ 0.05, Chronos, pretrained on many series, needed fewer infinite ranges (${ch.inf.toFixed(0)}% against ${avg('inf').toFixed(0)}% for the others) and narrower ones. A better forecaster softens the shift; it doesn't remove the need to adapt.`;
+  $('model-note').textContent=state.mds==='uci'?'Careful with UCI: Chronos saw UCI electricity during pretraining, so this comparison flatters it.':'Chronos is highlighted in teal. "Shared oracle" averages the oracle width over the four trained models, so widths compare across forecasters.';
+  table('model-tbl',['forecaster','split cov.','ACI cov.','infinite','width ÷ shared oracle','recovery'],R.map(r=>[MOD[r.model],fp(r.split,1),fp(r.aci,1),r.inf.toFixed(1)+'%',r.wcs.toFixed(2)+'×',fmt(r.rec)]));
+}
+
+/* ---------- pipeline, bug, strip ---------- */
+function arch(){
+  const S=[
+    ['d1','sources','Three series','3 datasets',
+      ['<b>Synthetic AR(1)</b>: 5,000 points per seed with φ = 0.7, so we know exactly what the truth is.','<b>UCI electricity</b>: 370 Portuguese clients at 15-minute resolution. <b>ENTSO-E</b>: Italy\'s actual hourly load from Open Power System Data, which contains the real COVID lockdown.']],
+    ['d2','loaders','Clean and check','26,304 + 12,408 hours',
+      ['The UCI loader sums the 370 clients and averages to hours: <b>26,304 finite values</b> for 2012 to 2014, keeping the source\'s Portuguese clock.','The ENTSO-E loader rejects duplicate timestamps, counts missing hours before interpolating interior gaps, and refuses gaps at the edges. The study window had <b>zero missing hours</b>. Downloads are cached, and the data tests run offline.']],
+    ['d3','shifts','Controlled injection','mean · variance',
+      ['Shifts are added on top of real data: a <b>mean</b> shift adds s·σ, a <b>variance</b> shift adds noise with spread σ·√(s²−1). <b>Abrupt</b> ones hit at once, <b>gradual</b> ones ramp over 300 steps.','The onset sits a quarter of the way into the test segment. σ comes from training data only, earlier values are never touched, and noise is seeded so every run is reproducible.']],
+    ['d4','splits','Time-ordered splits','60 · 20 · 20',
+      ['First 60% train, next 20% calibrate, last 20% test, split by the <b>forecast target</b>. A forecast for hour t sees only data up to t−1, even across a split boundary, so nothing leaks backwards.']],
+    ['d5','chronos','GPU forecast cache','525,700 forecasts',
+      ['A wrapper around <b>Chronos-T5 Small</b> gives a median one-step forecast from the previous 512 points. I ran it on an RTX 5060 laptop GPU (PyTorch 2.11, CUDA 12.8), with a Colab notebook as a backup.','Each of the <b>85 caches</b> records the model, context length, a dataset fingerprint and target alignment. The runner refuses a cache that doesn\'t match, then scores it on any CPU.']],
+    ['d6','runner','Score every condition','425 configs × 5 seeds',
+      ['The runner crosses datasets, forecasters, shift types, speeds and severities, then scores split conformal, five ACI rates and the oracle on each. Chronos alone added <b>510 evaluations</b> in 102 summary rows.']],
+  ];
+  const box=$('arch'); box.replaceChildren();
+  S.forEach(([cls,lay,name,count,detail],i)=>{
+    const b=h('button','stage '+cls); b.type='button'; b.setAttribute('aria-pressed',i===0);
+    b.append(h('span','lay',(i+1)+' · '+lay),h('b',null,name),h('em',null,count));
+    const pick=()=>{ box.querySelectorAll('.stage').forEach(x=>x.setAttribute('aria-pressed','false')); b.setAttribute('aria-pressed','true'); $('arch-detail').innerHTML=detail.map(p=>`<p>${p}</p>`).join(''); };
+    b.onclick=pick; b.onmouseenter=pick; b.onfocus=pick; box.appendChild(b); if(i===0) pick();
+  });
+}
+function bug(){
+  const box=$('bug'); box.replaceChildren();
+  [['before the fix',168438,84219,'var(--s2)'],['after the fix',25478,12739,'var(--s1)']].forEach(([l,v,sc,c])=>{
+    const r=h('div','br'); r.appendChild(h('span',null,l));
+    const t=h('div','bt'); const b=h('i','bb'); b.style.setProperty('--w',(v/168438*72).toFixed(1)+'%'); b.style.background=c;
+    t.append(b,h('span',null,fmt(v)+' kW shift')); r.appendChild(t); box.appendChild(r);
+    r.title=`training scale ${fmt(sc)} kW`; });
+  if(reduced){ box.classList.add('go'); return; }
+  const io=new IntersectionObserver(es=>{ if(es[0].isIntersecting){ box.classList.add('go'); io.disconnect(); } },{threshold:.4}); io.observe(box);
+}
+function strip(){
+  const N=12408, T=9926, M=10392, box=$('strip'); box.replaceChildren();
+  [['train',.6,'#c9d6ff'],['calib.',.2,'#ffe2a8'],['test',.2,'#bfeadf']].forEach(([l,w,c])=>{ const d=h('div',null,l); d.style.width=(w*100)+'%'; d.style.background=c; box.appendChild(d); });
+  const mk=(i,lab,top)=>{ const p=(i/N*100).toFixed(2)+'%'; const m=h('span','mk'); m.style.left=p; box.appendChild(m);
+    const t=h('span','mkl',lab); t.style.left=p; t.style.transform='translateX(-100%)'; t.style[top?'bottom':'top']='calc(100% + 6px)'; box.appendChild(t); };
+  box.style.overflow='visible'; mk(T,'test starts · hour 9,926',true); mk(M,'lockdown · hour 10,392',false);
+}
+
+/* ---------- boot ---------- */
+async function boot(){
+  drawArt(); arch(); bug(); strip(); simInit();
+  try{ const r=await fetch('data/aci.json'); if(!r.ok) throw 0; D=await r.json(); }
+  catch(e){ $('err').style.display='block'; return; }
+  const u=D.gamma.filter(r=>r.ds==='uci');
+  countTo($('k-split'),100*u.find(r=>r.m==='Split CP').cov,1,'%');
+  countTo($('k-aci'),100*u.find(r=>r.m==='ACI gamma=0.05').cov,1,'%');
+  countTo($('k-runs'),425); countTo($('k-fc'),525700);
+  const dsOpts=[['ar1','AR(1)'],['uci','UCI'],['entsoe','Italy']];
+  segs('covid-ctl',[['split','Split conformal'],['a01','ACI γ 0.01'],['a05','ACI γ 0.05']],'covid',covid,'Show range:');
+  segs('gamma-ctl',dsOpts,'gds',gamma,'Dataset:');
+  segs('shift-ctl',dsOpts.slice(0,2),'sds',shifts,'Dataset:');
+  segs('model-ctl',dsOpts,'mds',models,'Dataset:');
+  segs('model-m',[['inf','Infinite ranges'],['wcs','Width'],['rec','Recovery']],'mm',models,'Measure:');
+  covid(); gamma(); shifts(); models();
+}
+boot();
+</script>
+</body>
+</html>

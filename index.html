@@ -99,6 +99,8 @@ button:focus-visible,a:focus-visible,.bld:focus-visible{outline:3px solid var(--
 @keyframes ring{from{transform:scale(.3);opacity:1}to{transform:scale(1.8);opacity:0}}
 .armj{transform-box:view-box;animation:arm 3s ease-in-out infinite alternate}
 @keyframes arm{from{transform:rotate(-8deg)}to{transform:rotate(10deg)}}
+.vane{transform-box:view-box;animation:vane 5s ease-in-out infinite alternate}
+@keyframes vane{0%{transform:rotate(-6deg)}60%{transform:rotate(-6deg)}70%{transform:rotate(14deg)}100%{transform:rotate(10deg)}}
 .blink{animation:blink 1.6s steps(1) infinite}
 @keyframes blink{50%{opacity:.2}}
 .stars{opacity:var(--night)}
@@ -220,9 +222,9 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
 .key button:hover,.dn:hover,nav a:hover{transform:translateY(-2px)}
 .lst button:hover{transform:translateX(3px)}
 .ill .float{will-change:transform}
-@media (prefers-reduced-motion:reduce){ .cloud,.float,.armj{animation:none!important} html{scroll-behavior:auto} }
+@media (prefers-reduced-motion:reduce){ .cloud,.float,.armj,.vane{animation:none!important} html{scroll-behavior:auto} }
 .clone *{animation:none!important;transition:none!important}.town .orb svg{min-width:0!important;width:100%!important;height:100%!important;display:block}.clone .sun,.clone .moon{display:none}
-@media (pointer:coarse), (max-width:900px){ #city .cloud,#city .armj,#city .ring{animation:none} #city .ring{opacity:0} }
+@media (pointer:coarse), (max-width:900px){ #city .cloud,#city .armj,#city .vane,#city .ring{animation:none} #city .ring{opacity:0} }
 </style>
 </head>
 <body>
@@ -243,7 +245,7 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
     <div class="stage" id="town">
       <div class="town">
         <span class="hint">tap a building ↓</span>
-        <div class="tscroll" id="tscroll"><svg id="city" viewBox="-540 -70 1080 650" role="img" aria-label="Isometric illustration of a small town. Job buildings: Rutgers IP&amp;O, CBIM lab, Wish Technologies and Upstackers, piped into a central data warehouse that feeds a dashboard billboard. Project buildings: 10-K scraper, BookScout, live sentiment newsstand, VennPlate diner and an NYC collisions intersection."></svg></div>
+        <div class="tscroll" id="tscroll"><svg id="city" viewBox="-540 -70 1080 650" role="img" aria-label="Isometric illustration of a small town. Job buildings: Rutgers IP&amp;O, CBIM lab, Wish Technologies and Upstackers, piped into a central data warehouse that feeds a dashboard billboard. Project buildings: an ACI regime shifts forecast station, BookScout, live sentiment newsstand, VennPlate diner and an NYC collisions intersection."></svg></div>
         <div class="key" id="key" role="group" aria-label="Light up buildings by skill"><span class="lbl">Map key: where I used</span></div>
         <div class="kmsg" id="kmsg" aria-live="polite"></div>
       </div>
@@ -346,9 +348,9 @@ const IT={
    fact:['1M+','crashes processed'],fact2:['weekly','refresh, tested every run'],stack:'Python · SQL · dbt · DuckDB · GitHub Actions'},
  lake:{k:'hub',n:'Data lakehouse',org:'The pattern the whole town runs on',sh:'data lakehouse',c:'--water',sk:['sql','etl','dq','py','ml','pbi'],
    p:['Raw data from every job lands in the lake first. It gets cleaned and conformed on the way up, and only the modelled top layer is served. The same tables feed dashboards for people and features for ML models, which is where data work is heading.','This one is a drawing of how I think about the stack, not a single system I built. Click the jobs around it to see the real work.']},
- tenk:{k:'proj',n:'10-K scraper',org:'Automation project',sh:'10-K post office',w:'automation',c:'--proj',sk:['py','etl'],url:'https://github.com/anand25116/10-K-Web-Scraper',
-   p:['Downloading SEC filings by hand is slow. This scraper pulls 10-K filings automatically so they are ready for analysis. The post office on the hill delivers them.'],
-   fact:['10-K','SEC filings'],fact2:['0','downloaded by hand'],stack:'Python'}
+ aci:{k:'proj',n:'ACI regime shifts',org:'Rutgers ML II project with Anish Shirodkar and Santanu Agarwal',sh:'Forecast station',w:'Rutgers',c:'--proj',sk:['py','ml','etl','dq'],url:'https://github.com/Anish0104/Aci-regime-shifts',page:'projects/aci-regime-shifts/',
+   p:['When a time series suddenly changes, a forecaster\'s 90% prediction intervals quietly stop being 90%. We measured how fast Adaptive Conformal Inference wins that coverage back, and what it costs in interval width, across synthetic data, Portuguese electricity load and Italy\'s COVID lockdown. I owned the data side: the loaders, the controlled shift injection, the severity scaling fix and the Chronos forecast pipeline (525,700 GPU forecasts). The station on the hill watches the weather change.'],
+   fact:['90%','coverage won back after a shift'],fact2:['425','configurations × 5 seeds'],stack:'Python · PyTorch · Chronos · pandas · conformal prediction'}
 };
 const months=i=>(i.e?mi(i.e):nowM)-mi(i.s)+1;
 
@@ -437,11 +439,14 @@ ipo+=box(2.3,1.8,1,.9,10,colOf('--ipo'),62);
   `<path class="face" style="fill:${shade('--ipo',-10)}" d="M${wx-16} ${wy-22} v-22 a16 8 0 0 0 32 0 v22 a16 8 0 0 1 -32 0z"/><ellipse class="face" cx="${wx}" cy="${wy-44}" rx="16" ry="8" style="fill:${shade('--ipo',45)}"/><text x="${wx}" y="${wy-27}" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="10" fill="#fff">RU</text>`;}
 add(2+1.5+1.6+1.2,wrapB('ipo',ipo,[3.5,2.8,98]));
 
-// 10-K post office
-let tk=box(6.3,1.4,1.6,1.3,30,colOf('--proj'))+windows(6.3,1.4,1.6,1.3,30,1,0,.55);
-tk+=poly([P(6.3,1.4,30),P(7.9,1.4,30),P(7.9,2.05,44),P(6.3,2.05,44)],shade('--proj',30))+poly([P(6.3,2.05,44),P(7.9,2.05,44),P(7.9,2.7,30),P(6.3,2.7,30)],shade('--proj',-10));
-{const [fx,fy]=P(7.6,1.7,40); tk+=`<path d="M${fx} ${fy} v-34" stroke="var(--art)" stroke-width="2.5"/><path d="M${fx} ${fy-34} h30 l-6 8 6 8 h-30z" fill="#fff" stroke="var(--art)" stroke-width="2"/><text x="${fx+13}" y="${fy-21}" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="10" fill="var(--art)">10-K</text>`;}
-add(6.3+1.4+1.5,wrapB('tenk',tk,[7.1,2.05,66]));
+// ACI regime shifts: forecast station with a rooftop interval screen and a weather vane
+let ac=box(6.3,1.4,1.6,1.3,30,colOf('--proj'))+windows(6.3,1.4,1.6,1.3,30,1,0,.55)+box(6.2,1.3,1.8,1.5,4,rawCol('#fff',shade('--cbim',0),shade('--cbim',-20)),30);
+{const S=(y,z)=>P(6.5,y,z); ac+=`<path d="M${S(1.6,34)} L${S(1.6,42)} M${S(2.5,34)} L${S(2.5,42)}" stroke="var(--art)" stroke-width="3"/>`+poly([S(1.4,40),S(2.7,40),S(2.7,74),S(1.4,74)],'var(--ink)')+poly([S(1.48,43),S(2.62,43),S(2.62,71),S(1.48,71)],'#fff');
+ const ln=[[1.52,56],[1.7,58],[1.88,55],[2.0,57],[2.06,66],[2.2,64],[2.36,67],[2.58,65]];
+ const up=ln.map(([y,z],i)=>S(y,z+(i<4?4:i<6?2:5))), dn=ln.map(([y,z],i)=>S(y,z-(i<4?4:i<6?2:5))).reverse();
+ ac+=`<polygon points="${pts(up.concat(dn))}" fill="#7fb2ff" opacity=".55"/><polyline points="${pts(ln.map(([y,z])=>S(y,z)))}" fill="none" stroke="var(--art)" stroke-width="2" stroke-linejoin="round"/><path d="M${S(2.03,45)} L${S(2.03,70)}" stroke="#ff6b57" stroke-width="1.6" stroke-dasharray="3 2"/>`;}
+{const [vx,vy]=P(7.6,2.3,34); ac+=`<path d="M${vx} ${vy} v-30" stroke="var(--art)" stroke-width="2.5"/><g class="vane" style="transform-origin:${vx}px ${vy-30}px"><path d="M${vx-14} ${vy-30} h28" stroke="var(--art)" stroke-width="2.5"/><path d="M${vx+14} ${vy-34} l6 4 -6 4z" fill="var(--art)"/><path d="M${vx-16} ${vy-36} l6 6 -6 6 h-4 l6 -6 -6 -6z" fill="#ff6b57" stroke="var(--art)" stroke-width="1"/></g><path d="M${vx-7} ${vy-22} l7 -4 7 4" fill="none" stroke="var(--art)" stroke-width="1.5"/>`;}
+add(6.3+1.4+1.5,wrapB('aci',ac,[7.1,2.05,92]));
 
 // CBIM lab: tall lab + robot arm + antenna rings
 let cb=box(11,1.3,2.5,2.5,80,colOf('--cbim'))+windows(11,1.3,2.5,2.5,80,4);
