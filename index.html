@@ -100,6 +100,10 @@ button:focus-visible,a:focus-visible,.bld:focus-visible{outline:3px solid var(--
 .armj{transform-box:view-box;animation:arm 3s ease-in-out infinite alternate}
 @keyframes arm{from{transform:rotate(-8deg)}to{transform:rotate(10deg)}}
 .vane{transform-box:view-box;animation:vane 5s ease-in-out infinite alternate}
+.catw{animation:catw 14s linear infinite}.catf{transform-box:fill-box;transform-origin:center;animation:catf 14s steps(1) infinite}.catb{animation:catb .5s ease-in-out infinite alternate}
+@keyframes catw{0%,6%{transform:translate(0,0)}44%,56%{transform:translate(var(--cdx),var(--cdy))}94%,100%{transform:translate(0,0)}}
+@keyframes catf{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}}
+@keyframes catb{to{transform:translateY(-1.5px)}}
 @keyframes vane{0%{transform:rotate(-6deg)}60%{transform:rotate(-6deg)}70%{transform:rotate(14deg)}100%{transform:rotate(10deg)}}
 .blink{animation:blink 1.6s steps(1) infinite}
 @keyframes blink{50%{opacity:.2}}
@@ -222,9 +226,9 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
 .key button:hover,.dn:hover,nav a:hover{transform:translateY(-2px)}
 .lst button:hover{transform:translateX(3px)}
 .ill .float{will-change:transform}
-@media (prefers-reduced-motion:reduce){ .cloud,.float,.armj,.vane{animation:none!important} html{scroll-behavior:auto} }
+@media (prefers-reduced-motion:reduce){ .cloud,.float,.armj,.vane,.catw,.catf,.catb{animation:none!important} html{scroll-behavior:auto} }
 .clone *{animation:none!important;transition:none!important}.town .orb svg{min-width:0!important;width:100%!important;height:100%!important;display:block}.clone .sun,.clone .moon{display:none}
-@media (pointer:coarse), (max-width:900px){ #city .cloud,#city .armj,#city .vane,#city .ring{animation:none} #city .ring{opacity:0} }
+@media (pointer:coarse), (max-width:900px){ #city .cloud,#city .armj,#city .vane,#city .ring,#city .catw,#city .catf,#city .catb{animation:none} #city .ring{opacity:0} }
 </style>
 </head>
 <body>
@@ -245,7 +249,7 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
     <div class="stage" id="town">
       <div class="town">
         <span class="hint">tap a building ↓</span>
-        <div class="tscroll" id="tscroll"><svg id="city" viewBox="-540 -70 1080 650" role="img" aria-label="Isometric illustration of a small town. Job buildings: Rutgers IP&amp;O, CBIM lab, Wish Technologies and Upstackers, piped into a central data warehouse that feeds a dashboard billboard. Project buildings: an ACI regime shifts forecast station, a campus marketplace stall, BookScout, live sentiment newsstand, VennPlate diner and an NYC collisions intersection."></svg></div>
+        <div class="tscroll" id="tscroll"><svg id="city" viewBox="-540 -70 1080 650" role="img" aria-label="Isometric illustration of a small town. Job buildings: Rutgers IP&amp;O, CBIM lab, Wish Technologies and Upstackers, piped into a central data warehouse that feeds a dashboard billboard. Project buildings: an ACI regime shifts forecast station, a campus marketplace stall, a commit-classifier cottage with a wandering cat, BookScout, live sentiment newsstand, VennPlate diner and an NYC collisions intersection."></svg></div>
         <div class="key" id="key" role="group" aria-label="Light up buildings by skill"><span class="lbl">Map key: where I used</span></div>
         <div class="kmsg" id="kmsg" aria-live="polite"></div>
       </div>
@@ -348,6 +352,9 @@ const IT={
    fact:['1M+','crashes processed'],fact2:['weekly','refresh, tested every run'],stack:'Python · SQL · dbt · DuckDB · GitHub Actions'},
  lake:{k:'hub',n:'Data lakehouse',org:'The pattern the whole town runs on',sh:'data lakehouse',c:'--water',sk:['sql','etl','dq','py','ml','pbi'],
    p:['Raw data from every job lands in the lake first. It gets cleaned and conformed on the way up, and only the modelled top layer is served. The same tables feed dashboards for people and features for ML models, which is where data work is heading.','This one is a drawing of how I think about the stack, not a single system I built. Click the jobs around it to see the real work.']},
+ commit:{k:'proj',n:'Commitment Issues',org:'Rutgers NLP (CS533) with Ethan Nguyen and Santanu Agarwal',sh:'Commit cottage',w:'Rutgers',c:'--proj',sk:['py','ml','etl','dq'],url:'https://github.com/anand25116/commitment-issues',page:'projects/commitment-issues/',
+   p:['Reads a git commit message and guesses what kind of change it is: fix, feature, docs, test, refactor or chore. We pulled 60,310 labelled commits out of the 1.17 million in CommitBench and compared TF-IDF with fine-tuned CodeBERT. Later I rebuilt the pipeline from scratch and found that also reading which files a commit touched beats CodeBERT with a model that trains in about a minute. The cat lives here because GitHub\'s mascot is a cat.'],
+   fact:['73.7%','accuracy, message + changed files'],fact2:['60k','labelled commits'],stack:'Python · scikit-learn · CodeBERT · Hugging Face · pandas'},
  market:{k:'proj',n:'Campus Marketplace',org:'Rutgers Software Engineering, Group 13 (7 students)',sh:'Market stall',w:'Rutgers',c:'--proj',sk:['app','dq','req'],url:'https://github.com/anand25116/campus-marketplace',page:'projects/campus-marketplace/',
    p:['A buy-and-sell site for Rutgers students only: Next.js on Vercel, an Express and Socket.IO API on Render, MongoDB Atlas and Cloudinary. I owned deployment, QA and new-message notifications, so I\'m the one who made sure seven people\'s branches ran as one live app. The stall sells textbooks and mini fridges.'],
    fact:['203','API tests passing'],fact2:['4','cloud services in production'],stack:'Next.js · Express · Socket.IO · MongoDB Atlas · Vercel · Render · GitHub Actions'},
@@ -477,6 +484,23 @@ let mk=box(13.3,8.1,1.5,1.3,22,colOf('--proj'))+windows(13.3,8.1,1.5,1.3,22,1,0,
  const [cx,cy]=P(13.35,9.25,26); mk+=`<circle cx="${cx}" cy="${cy-6}" r="9" fill="#39d98a" stroke="var(--art)" stroke-width="1.6"/><path d="M${cx-4} ${cy-6} l3 3 6 -7" stroke="var(--art)" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;}
 add(13.3+8.1+1.5,wrapB('market',mk,[14.6,8.75,56]));
 
+// Commitment Issues: commit cottage with a git-graph sign and a wandering cat
+let ci=box(8.9,12.7,1.4,1.2,26,colOf('--proj'))+windows(8.9,12.7,1.4,1.2,26,1,0,.5)+box(8.8,12.6,1.6,1.4,4,rawCol('#fff','#7a5cff','#5a3fd6'),26);
+{const S=(x,z)=>P(x,13.3,z); ci+=`<path d="M${S(9.2,30)} L${S(9.2,36)} M${S(10,30)} L${S(10,36)}" stroke="var(--art)" stroke-width="3"/>`+poly([S(8.9,34),S(10.3,34),S(10.3,66),S(8.9,66)],'var(--ink)')+poly([S(8.97,37),S(10.23,37),S(10.23,63),S(8.97,63)],'#fff');
+ const m=[[9.12,43],[9.42,43],[9.72,43],[10.06,43]], b=[[9.42,43],[9.57,53],[9.9,53],[10.06,43]];
+ ci+=`<polyline points="${pts(m.map(([x,z])=>S(x,z)))}" fill="none" stroke="var(--art)" stroke-width="2"/><polyline points="${pts(b.map(([x,z])=>S(x,z)))}" fill="none" stroke="var(--art)" stroke-width="2" stroke-linejoin="round"/>`;
+ [[9.12,43,'#3a5bff'],[9.42,43,'#ff6b57'],[9.72,43,'#ff6b57'],[10.06,43,'#14b89a'],[9.66,53,'#ffd23f'],[9.9,53,'#3a5bff']].forEach(([x,z,c])=>{const [px,py]=S(x,z); ci+=`<circle cx="${px}" cy="${py}" r="4" fill="${c}" stroke="var(--art)" stroke-width="1.3"/>`;});}
+// the cat walks along the front of the cottage and turns around
+{const [c0x,c0y]=P(8.6,14.25,0), [c1x,c1y]=P(10.2,14.25,0);
+ ci+=`<g class="catw" style="--cdx:${(c1x-c0x).toFixed(1)}px;--cdy:${(c1y-c0y).toFixed(1)}px"><g transform="translate(${c0x} ${c0y})"><g class="catf"><g class="catb">`+
+   `<ellipse cx="0" cy="1" rx="9" ry="2" fill="var(--art)" opacity=".18"/>`+
+   `<path d="M-7 -1 v-5 M-3 -1 v-5 M3 -1 v-5 M7 -1 v-5" stroke="var(--art)" stroke-width="2.2" stroke-linecap="round"/>`+
+   `<ellipse cx="0" cy="-8" rx="9.5" ry="5" fill="var(--art)"/>`+
+   `<path d="M-8 -9 q-7 -2 -7 -10 q0 -4 3 -5" stroke="var(--art)" stroke-width="2.6" fill="none" stroke-linecap="round"/>`+
+   `<circle cx="9" cy="-13" r="5.6" fill="var(--art)"/><path d="M5.5 -16 l1 -6 3.5 3.5z M10 -18.5 l3.5 -4.5 1.2 6z" fill="var(--art)"/>`+
+   `<circle cx="11.6" cy="-13.6" r="1.3" fill="#ffd23f"/><path d="M5 -9.5 q4 2.5 8 0" stroke="#ff6b57" stroke-width="1.6" fill="none"/>`+
+   `</g></g></g></g>`;}
+add(8.9+12.7+1.4,wrapB('commit',ci,[10.0,13.3,74]));
 // Wish tower with rooftop KPI billboard
 let ws=box(2,11,2.3,2.3,126,colOf('--wish'))+windows(2,11,2.3,2.3,126,7);
 {const a=[P(2.2,11.4,132),P(4.1,11.4,132),P(4.1,11.4,170),P(2.2,11.4,170)]; ws+=`<path d="M${P(2.6,11.4,126)} L${P(2.6,11.4,134)} M${P(3.7,11.4,126)} L${P(3.7,11.4,134)}" stroke="var(--art)" stroke-width="3"/>`+poly(a,'#fff');

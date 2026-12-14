@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commitment Issues · Anand Patel</title>
+<meta name="description" content="Classifying git commit messages as fix, feature, docs, test, refactor or chore. TF-IDF vs CodeBERT on 60,310 CommitBench commits, then a rebuild that reads the changed files too.">
+<meta property="og:title" content="Commitment Issues · Anand Patel">
+<meta property="og:description" content="A commit message classifier you can try in the browser, and what 60,310 commits taught us about fix vs feat.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>try{const t=localStorage.getItem('town-theme'); if(t) document.documentElement.dataset.theme=t;}catch(e){}</script>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f5f8fc; --panel:#ffffff; --ink:#1f1b2e; --ink2:#55607a; --line:#dde5ef; --grid:#e9eef5;
+  --ipo:#3a5bff; --up:#ffb627; --proj:#a58bff; --cbim:#14b89a; --wish:#ff6b57;
+  --art:#1f1b2e; --cloud:#ffffff; --sky:#dcecff;
+  /* categorical, validated (dataviz validator, light vs #fff and dark vs #13202f) */
+  --c-fix:#257de0; --c-feat:#f47230; --c-doc:#00b894; --c-test:#f2a600; --c-refactor:#ee7fac; --c-chore:#008a17;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --hl:#1f1b2e; --seq0:#eef4fd; --seq1:#1757ac;
+  --disp:"Bricolage Grotesque",system-ui,sans-serif; --sans:"Plus Jakarta Sans",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme=light])){ color-scheme:dark; --art:#0a111c; --cloud:#1f3352; --sky:#132a45; --bg:#0b1422; --panel:#13202f; --ink:#eef3fb; --ink2:#9fb0c8; --line:#223349; --grid:#1b2a3d;
+    --c-fix:#338ced; --c-feat:#e76624; --c-doc:#00a888; --c-test:#d28e05; --c-refactor:#e24d8b; --c-chore:#0aac23; --s1:#338ced; --s2:#e76624; --s3:#00a888; --hl:#ffffff; --seq0:#16273a; --seq1:#84b9f3; }
+}
+:root[data-theme=dark]{ color-scheme:dark; --art:#0a111c; --cloud:#1f3352; --sky:#132a45; --bg:#0b1422; --panel:#13202f; --ink:#eef3fb; --ink2:#9fb0c8; --line:#223349; --grid:#1b2a3d;
+  --c-fix:#338ced; --c-feat:#e76624; --c-doc:#00a888; --c-test:#d28e05; --c-refactor:#e24d8b; --c-chore:#0aac23; --s1:#338ced; --s2:#e76624; --s3:#00a888; --hl:#ffffff; --seq0:#16273a; --seq1:#84b9f3; }
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16.5px/1.6 var(--sans)}
+a{color:inherit;text-underline-offset:3px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--ipo);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 0}
+.logo{font:800 22px var(--disp);text-decoration:none;letter-spacing:-.02em}
+.pill{font:600 14px var(--sans);text-decoration:none;padding:8px 14px;border-radius:99px;border:2px solid var(--ink);background:var(--panel);display:inline-flex;gap:6px;align-items:center;min-height:40px}
+.pill:hover{background:var(--up);color:#1f1b2e}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+
+header.hero{padding:28px 0 8px}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:center}
+@media (max-width:900px){.hgrid{grid-template-columns:1fr}.hgrid .art{max-width:520px;margin:0 auto}}
+.art{position:relative}
+.art svg{width:100%;height:auto}
+.art .face{stroke:var(--art);stroke-width:1.5;stroke-linejoin:round}
+.flow{stroke-dasharray:2 16;stroke-linecap:round;animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-18}}
+.blink{animation:blink 1.6s steps(1) infinite}
+@keyframes blink{50%{opacity:.2}}
+.bob{animation:bob 3.2s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-6px)}}
+.drift{animation:drift 40s linear infinite}
+@keyframes drift{from{transform:translateX(-60px)}to{transform:translateX(60px)}}
+/* hero: cars drive in, collide, then reset (6 s loop) */
+.carA{animation:carA 6s cubic-bezier(.45,0,.9,.6) infinite}
+.carB{animation:carB 6s cubic-bezier(.45,0,.9,.6) infinite}
+.boom{transform-box:fill-box;transform-origin:center;animation:boom 6s ease-out infinite}
+.jolt{animation:jolt 6s linear infinite}
+@keyframes carA{0%{transform:translate(-110px,-62px);opacity:0}6%{opacity:1}30%{transform:translate(0,0)}84%{transform:translate(0,0);opacity:1}94%,100%{transform:translate(0,0);opacity:0}}
+@keyframes carB{0%{transform:translate(-110px,62px);opacity:0}6%{opacity:1}30%{transform:translate(0,0)}84%{transform:translate(0,0);opacity:1}94%,100%{transform:translate(0,0);opacity:0}}
+@keyframes boom{0%,29%{transform:scale(0);opacity:0}33%{transform:scale(1.5);opacity:1}38%,82%{transform:scale(1);opacity:1}90%,100%{transform:scale(0);opacity:0}}
+@keyframes jolt{0%,30%{transform:none}31%{transform:translate(-2px,1px)}32%{transform:translate(2px,-1px)}33%,100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.flow,.blink,.bob,.drift,.carA,.carB,.boom,.jolt{animation:none}}
+
+
+.tag{font:600 13px var(--mono);color:var(--ink2)}
+h1{font:800 clamp(36px,5vw,62px)/1 var(--disp);letter-spacing:-.035em;margin:8px 0 14px}
+h1 .u{background:linear-gradient(transparent 62%,color-mix(in srgb,var(--up) 70%,transparent) 62%)}
+.lede{font-size:19px;color:var(--ink2);max-width:62ch;margin:0 0 22px}
+.lede b{color:var(--ink)}
+h2{font:800 30px/1.05 var(--disp);letter-spacing:-.02em;margin:0 0 6px}
+h3{font:700 13px var(--mono);color:var(--ink2);margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em}
+section{padding:34px 0 6px}
+.sub{color:var(--ink2);margin:0 0 18px;max-width:70ch}
+
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kp div{background:var(--panel);border:2px solid var(--ink);border-radius:16px;padding:14px 14px 12px;box-shadow:4px 4px 0 var(--ink)}
+.kp b{display:block;font:800 34px/1 var(--disp);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kp span{font-size:13.5px;color:var(--ink2);line-height:1.3;display:block;margin-top:6px}
+
+.card{background:var(--panel);border:2px solid var(--ink);border-radius:20px;padding:20px;box-shadow:6px 6px 0 var(--ink);margin-bottom:22px;position:relative}
+.card.dim{opacity:.55;transition:opacity .2s}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media (max-width:900px){.row2{grid-template-columns:1fr}}
+.take{font:700 19px/1.3 var(--disp);margin:0 0 4px;letter-spacing:-.01em}
+.note{font:400 12.5px var(--mono);color:var(--ink2);margin:8px 0 0}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+.seg{font:600 13.5px var(--sans);min-height:36px;padding:0 13px;border-radius:99px;border:2px solid var(--ink);background:var(--panel)}
+.seg[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.seg:hover:not([aria-pressed=true]){background:color-mix(in srgb,var(--up) 40%,var(--panel))}
+.filters{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);padding:12px 0;margin-bottom:12px;border-bottom:2px solid var(--line)}
+.filters .ctl{margin:0;align-items:center}
+.filters .lbl{font:700 14px var(--disp);margin-right:6px}
+
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:var(--mono);font-size:11px;fill:var(--ink2)}
+.ax line,.ax path{stroke:var(--line)}
+.gl{stroke:var(--grid);stroke-width:1}
+.crosshair{stroke:var(--ink2);stroke-width:1;stroke-dasharray:3 3;pointer-events:none}
+.cell:hover,.cell.hov{stroke:var(--hl);stroke-width:1.5}
+.bar-row:hover rect.bar,.bar-row:focus rect.bar{filter:brightness(1.12)}
+.vlabel{fill:var(--ink);font-weight:600}
+
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--panel);color:var(--ink);border:2px solid var(--ink);border-radius:12px;padding:8px 11px;font:400 13px/1.45 var(--sans);box-shadow:3px 3px 0 var(--ink);opacity:0;transition:opacity .1s;max-width:260px}
+#tip.on{opacity:1}
+#tip .t{font:600 12px var(--mono);color:var(--ink2);display:block;margin-bottom:2px}
+#tip .r{display:flex;align-items:center;gap:7px}
+#tip .r b{font-variant-numeric:tabular-nums}
+#tip .k{width:14px;height:3px;border-radius:2px;display:inline-block}
+#tip .r span{color:var(--ink2)}
+
+details.tbl{margin-top:12px}
+details.tbl summary{font:600 13px var(--mono);color:var(--ink2);cursor:pointer}
+details.tbl .tw{max-height:300px;overflow:auto;margin-top:8px;border:1.5px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font:400 13px var(--mono)}
+th,td{padding:5px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{position:sticky;top:0;background:var(--panel);color:var(--ink2);font-weight:600}
+
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;color:var(--ink2);margin:4px 0 6px}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:4px}
+.ramp{display:flex;align-items:center;gap:8px;font:400 12px var(--mono);color:var(--ink2);margin-top:8px}
+.ramp span.g{display:inline-block;width:120px;height:10px;border-radius:3px;background:linear-gradient(90deg,var(--seq0),var(--seq1))}
+
+/* architecture */
+.arch{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:stretch}
+@media (max-width:900px){.arch{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stage{border:2px solid var(--ink);border-radius:14px;padding:12px;background:var(--panel);position:relative;text-align:left;display:flex;flex-direction:column;gap:4px}
+.stage:hover,.stage[aria-pressed=true]{box-shadow:4px 4px 0 var(--ink);transform:translate(-2px,-2px)}
+.stage .lay{font:600 11.5px var(--mono);color:var(--ink2);text-transform:uppercase}
+.stage b{font:800 17px/1.1 var(--disp)}
+.stage em{font:600 13px var(--mono);font-style:normal;color:var(--ink);margin-top:auto}
+.stage.br{border-top:8px solid #c98a4b}.stage.sv{border-top:8px solid #c4ccd8}.stage.gd{border-top:8px solid #ffc53d}
+.stage.src{border-top:8px solid var(--proj)}.stage.ex{border-top:8px solid var(--s3)}.stage.pg{border-top:8px solid var(--ipo)}
+.detail{margin-top:14px;border:2px dashed var(--line);border-radius:14px;padding:14px 16px;min-height:96px}
+.detail p{margin:0 0 6px}
+.detail code{font:400 13px var(--mono);background:color-mix(in srgb,var(--line) 60%,transparent);padding:1px 5px;border-radius:5px}
+
+@media (max-width:640px){.fr{grid-template-columns:1fr 90px}.fr .fb{grid-column:1/-1;order:3}}
+.status{display:inline-flex;gap:8px;align-items:center;font:600 14px var(--sans)}
+.status b{font:800 26px var(--disp)}
+
+footer{padding:40px 0 60px;color:var(--ink2);font-size:14.5px}
+.err{border:2px solid #ec4647;border-radius:14px;padding:14px;margin:20px 0;display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.btn{font:700 15px var(--sans);text-decoration:none;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:99px;border:2px solid var(--ink);background:var(--up);color:#1f1b2e;box-shadow:3px 3px 0 var(--ink)}
+.btn.ghost{background:var(--panel);color:var(--ink)}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 6px}
+.small{font:400 12.5px var(--mono);color:var(--ink2)}
+.kp b.sm{font-size:28px}
+/* hero art */
+.pop{transform-box:fill-box;transform-origin:center bottom;animation:pop 9s ease-out infinite both}
+@keyframes pop{0%{transform:scale(0);opacity:0}5%{transform:scale(1.15);opacity:1}8%,88%{transform:scale(1);opacity:1}94%,100%{transform:scale(0);opacity:0}}
+.tail{transform-box:fill-box;transform-origin:0% 100%;animation:tail 1.4s ease-in-out infinite alternate}
+@keyframes tail{to{transform:rotate(14deg)}}
+.paw{transform-box:fill-box;transform-origin:100% 100%;animation:paw 3s ease-in-out infinite}
+@keyframes paw{0%,70%,100%{transform:rotate(0)}80%{transform:rotate(-28deg)}90%{transform:rotate(6deg)}}
+.wob{transform-box:fill-box;transform-origin:center;animation:wob 3s ease-in-out infinite}
+@keyframes wob{0%,76%,100%{transform:rotate(0)}82%{transform:rotate(-14deg) translateX(-3px)}90%{transform:rotate(8deg)}}
+.slide{animation:slide 6s linear infinite}
+@keyframes slide{from{transform:translateX(0)}to{transform:translateX(-84px)}}
+@media (prefers-reduced-motion:reduce){.pop,.tail,.paw,.wob,.slide{animation:none!important}}
+/* demo */
+.demo{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px}
+@media (max-width:900px){.demo{grid-template-columns:1fr}}
+.fld{display:block;font:700 14px var(--disp);margin:0 0 6px}
+.fld span{font:400 12.5px var(--mono);color:var(--ink2);margin-left:6px}
+textarea,input[type=text]{width:100%;font:400 16px/1.45 var(--mono);color:var(--ink);background:var(--bg);border:2px solid var(--ink);border-radius:12px;padding:10px 12px;resize:vertical}
+textarea{min-height:76px}
+input[type=text]{min-height:44px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.chip{font:400 13px var(--mono);min-height:34px;padding:0 11px;border-radius:99px;border:1.5px solid var(--ink);background:var(--panel);text-align:left}
+.chip:hover{background:color-mix(in srgb,var(--up) 40%,var(--panel))}
+.verdict{display:flex;align-items:center;gap:12px;min-height:64px;margin-bottom:10px}
+.verdict .big{font:800 34px/1 var(--disp);letter-spacing:-.02em}
+.verdict .why{font-size:14.5px;color:var(--ink2);line-height:1.35}
+.badge{display:inline-flex;align-items:center;gap:6px;font:700 13px var(--mono);padding:3px 10px;border-radius:99px;border:1.5px solid var(--ink);background:var(--panel)}
+.badge i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.probs{display:grid;gap:7px}
+.pr{display:grid;grid-template-columns:80px minmax(0,1fr) 54px;gap:10px;align-items:center;font:600 13.5px var(--mono)}
+.pr .tr{height:18px;background:var(--grid);border-radius:4px;overflow:hidden}
+.pr .fl{height:100%;border-radius:0 4px 4px 0;transition:width .25s}
+.pr b{text-align:right;font-variant-numeric:tabular-nums}
+.slider{display:flex;align-items:center;gap:10px;font:400 13px var(--mono);color:var(--ink2);margin-top:14px;flex-wrap:wrap}
+input[type=range]{flex:1;min-width:140px;accent-color:var(--ink)}
+.stripped{font:400 12.5px var(--mono);color:var(--ink2);margin-top:8px;min-height:18px}
+.stripped code{background:color-mix(in srgb,var(--line) 60%,transparent);padding:1px 5px;border-radius:5px;color:var(--ink)}
+/* funnel */
+.fun{display:grid;gap:8px}
+.fu{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr) 92px;gap:12px;align-items:center;font-size:14.5px}
+@media (max-width:640px){.fu{grid-template-columns:minmax(0,1fr) 84px}.fu .tr{grid-column:1/-1;order:3}}
+.fu .tr{height:22px;background:var(--grid);border-radius:4px}
+.fu .fl{height:100%;background:var(--s1);border-radius:0 4px 4px 0;min-width:3px}
+.fu b{font:700 14px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.mix{display:flex;height:34px;border-radius:8px;overflow:hidden;gap:2px;margin:8px 0 4px}
+.mix div{height:100%;display:flex;align-items:center;justify-content:center;font:700 12px var(--mono);color:#fff;min-width:0;overflow:hidden;white-space:nowrap}
+/* confusion */
+.cmwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:22px;align-items:start}
+@media (max-width:900px){.cmwrap{grid-template-columns:1fr}}
+.ex{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ex li{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:400 13.5px/1.4 var(--mono)}
+.ex li small{display:block;color:var(--ink2);font-size:12px;margin-top:3px}
+/* signals */
+.sig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media (max-width:760px){.sig{grid-template-columns:1fr}}
+.tok{display:flex;flex-wrap:wrap;gap:6px}
+.tok span{font:600 13px var(--mono);padding:3px 9px;border-radius:7px;border:1.5px solid var(--ink);background:var(--panel)}
+.tok span em{font-style:normal;color:var(--ink2);font-weight:400;margin-left:5px}
+/* wild */
+.feed{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:340px;overflow:auto}
+.feed li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:start;font:400 13px/1.4 var(--mono);border-bottom:1px solid var(--line);padding:6px 2px}
+.feed li .ok{font-weight:700}
+.feed li small{color:var(--ink2)}
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.who{grid-template-columns:1fr}}
+.who div{border:2px solid var(--ink);border-radius:14px;padding:12px 14px;background:var(--panel)}
+.who b{font:800 17px var(--disp);display:block}
+.who span{font-size:13.5px;color:var(--ink2)}
+.cav{margin:0;padding-left:20px}
+.cav li{margin-bottom:8px}
+.pill2{display:inline-block;font:600 11px var(--mono);padding:1px 7px;border-radius:99px;border:1.5px solid var(--ink2);color:var(--ink2);vertical-align:2px;margin-left:6px}
+details.tbl:not([open]) .tw{display:none}
+details.tbl .tw{max-width:100%}
+.verdict .big{white-space:nowrap}
+.ex li,.feed li,.cav li{overflow-wrap:anywhere}
+@media (max-width:640px){.kp b{font-size:26px}.kp b.sm{font-size:22px}}
+</style>
+</head>
+<body>
+<div id="tip" role="status" aria-live="polite"></div>
+<div class="wrap">
+  <div class="top">
+    <a class="logo" href="../../">Anand Patel</a>
+    <div class="pills">
+      <a class="pill" href="../../">← back to the town</a>
+      <a class="pill" href="https://github.com/anand25116/commitment-issues">Code on GitHub ↗</a>
+    </div>
+  </div>
+
+  <header class="hero">
+    <span class="tag">project · Rutgers CS533 Natural Language Processing · Python, scikit-learn, CodeBERT, Hugging Face</span>
+    <div class="hgrid">
+    <div>
+    <h1>Commitment Issues: <span class="u">what kind of change is this commit?</span></h1>
+    <p class="lede">Every commit message says what changed, but not what <i>kind</i> of change it was. We trained models to read one and tag it as a <b>fix</b>, <b>feature</b>, <b>docs</b>, <b>test</b>, <b>refactor</b> or <b>chore</b>, using 60,310 labelled commits from the CommitBench dataset. Then I rebuilt the project end to end and found that also reading <b>which files a commit touched</b> beats a fine-tuned transformer.</p>
+    <div class="cta">
+      <a class="btn" href="#try">Classify a commit</a>
+      <a class="btn ghost" href="https://github.com/anand25116/commitment-issues">Read the code</a>
+    </div>
+    </div>
+    <div class="art" id="art" role="img" aria-label="Illustration: a line of git commits, each getting a coloured label like fix, feat or docs. A black cat sits at the end of the branch and paws at the last commit, which is labelled with a question mark."></div>
+    </div>
+    <div class="kp">
+      <div><b id="k-raw">1,165,213</b><span>commits scanned in CommitBench</span></div>
+      <div><b id="k-lab">60,310</b><span>usable labelled commits for training</span></div>
+      <div><b>70%</b><span>accuracy for fine-tuned CodeBERT in our report</span></div>
+      <div><b id="k-best">73.7%</b><span>for my rebuild, which also reads the changed file paths (and trains in about a minute)</span></div>
+    </div>
+  </header>
+
+  <section id="try">
+    <h2>Try it</h2>
+    <p class="sub">Type a commit message, or pick an example. This model runs entirely in your browser, with no server: it's the compact version of my message plus files model (72.8% on the test set). Any <code>type:</code> prefix is removed first, because that prefix is the answer.</p>
+    <div class="card">
+      <div class="demo">
+        <div>
+          <label class="fld" for="msg">Commit message</label>
+          <textarea id="msg" spellcheck="false">add dark mode toggle to settings page</textarea>
+          <div class="stripped" id="stripped" aria-live="polite"></div>
+          <label class="fld" for="files" style="margin-top:12px">Changed files <span>optional, space separated</span></label>
+          <input type="text" id="files" spellcheck="false" placeholder="src/settings/theme.ts">
+          <div class="chips" id="chips" role="group" aria-label="Example commits"></div>
+        </div>
+        <div>
+          <div class="verdict" id="verdict" aria-live="polite"></div>
+          <div class="probs" id="probs"></div>
+          <div class="slider"><label for="thr">Only answer when at least</label><input type="range" id="thr" min="0" max="90" step="5" value="35"><b id="thr-v">35%</b><span>sure</span></div>
+          <p class="note" id="thr-note"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>From 1.17 million commits to 60,310 labels</h2>
+    <p class="sub">CommitBench has no labels. A lot of developers write <code>fix: …</code> or <code>feat(auth): …</code> at the start of a message, so that prefix became the label. Then we cut the prefix off so the model has to work it out from the rest. Most commits don't follow that convention, so most of the data falls away.</p>
+    <div class="card">
+      <div class="fun" id="funnel"></div>
+      <p class="note">Rules, in order: lowercase; keep prefixes used at least 500 times; drop vague ones (<code>core</code>, <code>task</code>, <code>minor</code>, <code>build</code>); merge variants (<code>bugfix</code>, <code>fixed</code> and <code>bug</code> become fix, <code>enh</code> becomes feat, <code>maint</code> becomes chore); strip links, issue numbers and hashes; and drop anything shorter than 3 words.</p>
+      <h3 style="margin-top:20px">What's left: the training set by class</h3>
+      <div class="mix" id="mix" role="img"></div>
+      <div class="legend" id="mix-lg"></div>
+      <p class="note">More than half of all labelled commits are fixes. That imbalance drives most of what follows.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>What the report found</h2>
+    <p class="sub">We compared three models on the same 12,454 test commits: a TF-IDF baseline, CodeBERT fine-tuned for 3 epochs, and CodeBERT with inverse class frequency (ICF) weighting, which makes mistakes on rare classes cost more during training.</p>
+    <div class="row2">
+      <div class="card">
+        <p class="take">CodeBERT is right 70% of the time</p>
+        <p class="note" style="margin:0 0 6px">Accuracy and macro F1 (the average F1 across the 6 classes, which counts each class equally)</p>
+        <div id="rep-bars"></div>
+        <details class="tbl"><summary>Table view</summary><div class="tw"><table id="rep-t"></table></div></details>
+      </div>
+      <div class="card">
+        <p class="take">ICF trades fix accuracy for the rare classes</p>
+        <div class="ctl" id="rep-m" role="group" aria-label="Metric"></div>
+        <div class="legend" id="rep-lg"></div>
+        <div id="rep-cls"></div>
+        <details class="tbl"><summary>Table view</summary><div class="tw"><table id="rep-ct"></table></div></details>
+      </div>
+    </div>
+    <p class="note">TF-IDF per-class numbers come from my re-run of the notebook's exact code, which reproduces the report's 53% accuracy. The report's feat row for TF-IDF has a typo (precision 0.31 and recall 0.66 can't give F1 0.48). CodeBERT numbers are from the report.</p>
+  </section>
+
+  <section>
+    <h2>Where it gets confused</h2>
+    <p class="sub">Each row is the true class, and each column is what the model guessed. Rows add up to 100%. Pick a cell to see real test commits that landed there.</p>
+    <div class="card">
+      <div class="ctl" id="cm-m" role="group" aria-label="Model"></div>
+      <div class="cmwrap">
+        <div><div id="cm"></div><div class="ramp"><span>0%</span><span class="g"></span><span>100% of the row</span></div></div>
+        <div><h3 id="cm-h"></h3><ul class="ex" id="cm-ex"></ul></div>
+      </div>
+      <details class="tbl"><summary>Table view</summary><div class="tw"><table id="cm-t"></table></div></details>
+    </div>
+  </section>
+
+  <section>
+    <h2>The upgrade: look at the files, not just the words</h2>
+    <p class="sub">Our report's future work suggested using the code changes. CommitBench includes each commit's diff, so I kept just the list of changed file paths and added it as a second input. A commit that only touches <code>README.md</code> is docs. One that touches <code>*.spec.ts</code> is a test. No transformer needed.</p>
+    <div class="card">
+      <p class="take">Every model, on the same 12,454 test commits</p>
+      <div class="legend" id="lad-lg"></div>
+      <div id="ladder"></div>
+      <details class="tbl"><summary>Table view</summary><div class="tw"><table id="lad-t"></table></div></details>
+      <p class="note">"Balanced" weights each class equally during training, like ICF does for CodeBERT. That raises macro F1 but lowers accuracy, the same trade-off the report found.</p>
+    </div>
+    <div class="card">
+      <p class="take">What pushes the model toward each class</p>
+      <div class="ctl" id="sig-c" role="group" aria-label="Class"></div>
+      <div class="sig">
+        <div><h3>Words in the message</h3><div class="tok" id="sig-w"></div></div>
+        <div><h3>Words in the changed file paths</h3><div class="tok" id="sig-f"></div></div>
+      </div>
+      <p class="note">These are the largest positive weights in the logistic regression. The number is the weight, and bigger means a stronger push. Some file words are project names, like <code>gwpy</code> or <code>buildbot</code>: the model also learns which projects write lots of tests. That helps on CommitBench and is one reason it struggles on new repos, below.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Knowing when to say "not sure"</h2>
+    <p class="sub">Some messages are hopeless (try "oops" in the demo). A tool that labels commits for a changelog should skip those rather than guess. If the model only answers when it's confident, accuracy on the commits it does answer climbs fast. Drag the slider to choose how many commits it answers.</p>
+    <div class="card">
+      <div class="slider" style="margin:0 0 10px"><label for="cov">Answer the most confident</label><input type="range" id="cov" min="10" max="100" step="5" value="60"><b id="cov-v">60%</b><span>of commits</span></div>
+      <div class="kp" id="cov-k" style="margin-bottom:14px"></div>
+      <div class="legend" id="ab-lg"></div>
+      <div id="abstain"></div>
+      <details class="tbl"><summary>Table view</summary><div class="tw"><table id="ab-t"></table></div></details>
+    </div>
+  </section>
+
+  <section>
+    <h2>A reality check: fresh commits from 2025 and 2026</h2>
+    <p class="sub">CommitBench was collected before 2024. To check that the model still works, I pulled every 2025 and 2026 commit that uses the <code>type:</code> convention from eight active open-source repos and ran them through the same cleaning. Dependency bumps and release commits are left out because bots write them. Accuracy drops a lot, and the reasons are worth knowing.</p>
+    <div class="row2">
+      <div class="card">
+        <p class="take" id="wild-take"></p>
+        <div id="wild-bars"></div>
+        <details class="tbl"><summary>Table view</summary><div class="tw"><table id="wild-t"></table></div></details>
+        <p class="note" id="wild-note"></p>
+      </div>
+      <div class="card">
+        <p class="take">A sample of what it said</p>
+        <ul class="feed" id="feed"></ul>
+      </div>
+    </div>
+    <div class="card">
+      <p class="take">Why it drops</p>
+      <ul class="cav">
+        <li><b>The conventions drift.</b> In Angular, <code>docs(docs-infra):</code> means code for the documentation website, so the message reads like a fix or a feature. Once the prefix is stripped, the label is very hard to recover.</li>
+        <li><b>Refactors get described like fixes.</b> "Consolidate logic to determine whether node can be hydrated" is a refactor, but the words point to fix. The accuracy-tuned model gets only <span id="wild-fixr"></span> of fresh refactors right and calls most of the rest fixes.</li>
+        <li><b>The class mix changed.</b> Fixes are 57% of training but 38% of the fresh commits, and docs jump from 5% to 22%. A model that leans toward fix pays for it. The balanced model keeps the best macro F1 here, which is why I'd ship that one for new repos.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Same class, different prefix</h2>
+    <p class="sub">The report checked whether merging prefix variants was safe. In its CodeBERT run, <code>fixed:</code> commits were classified correctly 79% of the time but <code>fix:</code> only 55%. In my rebuild, the whole fix family is easy (77% to 98%). The hard cases move to the classes where developers disagree with each other: only about 4 in 10 <code>feat:</code>, <code>refactor:</code> and <code>chore:</code> commits are classified correctly.</p>
+    <div class="card">
+      <div class="ctl" id="tag-m" role="group" aria-label="Model"></div>
+      <div id="tags"></div>
+      <details class="tbl"><summary>Table view</summary><div class="tw"><table id="tag-t"></table></div></details>
+    </div>
+  </section>
+
+  <section>
+    <h2>Who did what</h2>
+    <div class="who">
+      <div><b>Ethan Nguyen</b><span>Co-author of the CS533 report and notebook. The original repository is on his GitHub.</span></div>
+      <div><b>Santanu Agarwal</b><span>Co-author of the CS533 report and notebook.</span></div>
+      <div><b>Anand Patel</b><span>Co-author of the report. Rebuilt the pipeline from the public dataset, added the file-path model, abstention, the fresh-commit test and this page.</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Caveats</h2>
+    <ul class="cav">
+      <li>Labels come from the prefix the developer chose, and developers aren't consistent. Some test commits are labelled fix, and some refactors are called chores. No model can beat that noise.</li>
+      <li>The original CodeBERT models lived on a teammate's Google Drive, so I didn't retrain them. The CodeBERT numbers on this page are from our report. Every other number comes from my rebuild, and you can rerun it from the repo.</li>
+      <li>CommitBench splits by commit, not by repository, so most test repos also appear in training. On the 897 test commits from repos it never saw in training, accuracy is actually higher (77.6% vs 73.4%), so the overlap doesn't seem to inflate the numbers. The fresh-commit test above is the stricter check.</li>
+      <li>The file-path model needs the list of changed files. That's free in a git hook or CI, but it means this isn't purely a text classifier anymore.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>CS533 Natural Language Processing, Rutgers. Data: CommitBench (Schall et al., 2024). Original notebook by Ethan Nguyen, Santanu Agarwal and Anand Patel. Rebuild, file-path model and fresh-commit test from December 2026.</p>
+    <p><a href="https://github.com/anand25116/commitment-issues">Code on GitHub</a> · <a href="https://github.com/ethxng/Transformed-based-Git-Commit-Classification">Original project repo</a> · <a href="../../">Back to the town</a></p>
+  </footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const fmt=n=>n==null?'–':Math.round(n).toLocaleString('en-US');
+const fp=(x,d=1)=>x==null?'–':(100*x).toFixed(d)+'%';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function el(tag,attrs={},parent){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function svgRoot(w,hh,label){ return el('svg',{viewBox:`0 0 ${w} ${hh}`,role:'img','aria-label':label}); }
+function txt(parent,x,y,s,attrs={}){ const t=el('text',{x,y,...attrs},parent); t.textContent=s; return t; }
+function h(tag,cls,text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+const lin=(d0,d1,r0,r1)=>v=>r0+(v-d0)/(d1-d0)*(r1-r0);
+
+/* ---------- tooltip ---------- */
+const tip=$('tip');
+function showTip(ev,head,lines){
+  tip.replaceChildren(h('span','t',head));
+  for(const [val,label,color] of lines){
+    const r=h('div','r');
+    if(color){ const k=h('i','k'); k.style.background=color; r.appendChild(k); }
+    r.append(h('b',null,val),h('span',null,label)); tip.appendChild(r);
+  }
+  tip.classList.add('on');
+  let x,y;
+  if(ev.clientX!=null && ev.type!=='focus'){ x=ev.clientX; y=ev.clientY; }
+  else { const bb=ev.target.getBoundingClientRect(); x=bb.left+bb.width/2; y=bb.top; }
+  const w=tip.offsetWidth,hh=tip.offsetHeight;
+  tip.style.left=Math.min(window.innerWidth-w-8,Math.max(8,x+14))+'px';
+  tip.style.top=Math.max(8,(y-hh-14<8?y+18:y-hh-14))+'px';
+}
+function hideTip(){ tip.classList.remove('on'); }
+function hover(node,fn){ node.addEventListener('pointermove',fn); node.addEventListener('focus',fn); node.addEventListener('pointerleave',hideTip); node.addEventListener('blur',hideTip); }
+function segs(id,opts,key,render,label){
+  const box=$(id); box.replaceChildren();
+  if(label) box.appendChild(h('span','lbl',label));
+  for(const [v,text] of opts){
+    const b=h('button','seg',text); b.type='button';
+    b.setAttribute('aria-pressed',state[key]===v); b.onclick=()=>{ state[key]=v; segs(id,opts,key,render,label); render(); };
+    box.appendChild(b);
+  }
+}
+function table(id,head,body){
+  const t=$(id); t.replaceChildren();
+  const tr=h('tr'); head.forEach(x=>tr.appendChild(h('th',null,x)));
+  const th=h('thead'); th.appendChild(tr); t.appendChild(th);
+  const tb=h('tbody'); body.forEach(r=>{ const row=h('tr'); r.forEach(c=>row.appendChild(h('td',null,c))); tb.appendChild(row); }); t.appendChild(tb);
+}
+function legend(id,items){
+  const box=$(id); box.replaceChildren();
+  items.forEach(([label,color,kind])=>{ const s=h('span'); const i=h('i');
+    if(kind==='dash') i.style.background=`repeating-linear-gradient(90deg,${color} 0 5px,transparent 5px 8px)`;
+    else if(kind==='band'){ i.style.height='10px'; i.style.vertical='0'; i.style.background=`color-mix(in srgb,${color} 30%,transparent)`; i.style.border=`1.5px solid ${color}`; i.style.verticalAlign='-1px'; }
+    else if(kind==='dot'){ i.style.width='10px'; i.style.height='10px'; i.style.borderRadius='50%'; i.style.background=color; i.style.verticalAlign='0'; }
+    else i.style.background=color;
+    s.append(i,label); box.appendChild(s); });
+}
+function countTo(e,N,dec=0,suffix=''){
+  const f=v=>(dec?v.toFixed(dec):fmt(v))+suffix;
+  if(reduced){ e.textContent=f(N); return; }
+  const t0=performance.now(); const st=t=>{ const k=Math.min(1,(t-t0)/900),q=1-Math.pow(1-k,3); e.textContent=f(N*q); if(k<1) requestAnimationFrame(st); }; requestAnimationFrame(st);
+}
+function hatch(svg,id,color){
+  const defs=el('defs',{},svg); const p=el('pattern',{id,width:6,height:6,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);
+  el('rect',{width:6,height:6,fill:`color-mix(in srgb,${color} 12%,transparent)`},p);
+  el('line',{x1:0,y1:0,x2:0,y2:6,stroke:color,'stroke-width':1.6,opacity:.55},p);
+}
+function yaxis(s,y,ticks,x0,x1,f){ ticks.forEach(v=>{ el('line',{x1:x0,x2:x1,y1:y(v),y2:y(v),class:'gl'},s); txt(s,x0-6,y(v)+4,f(v),{'text-anchor':'end'}); }); }
+
+/* ---------- hero art ---------- */
+const L=['fix','feat','doc','test','refactor','chore'];
+const LN={fix:'fix',feat:'feature',doc:'docs',test:'test',refactor:'refactor',chore:'chore'};
+const C=l=>`var(--c-${l})`;
+const NAR=innerWidth<640;
+const state={rm:'f1',cm:'files',sc:'test',tm:'files'};
+let D=null, M=null;
+
+/* ---------- hero art ---------- */
+function drawArt(){
+  const s=el('svg',{viewBox:'0 0 520 340','aria-hidden':'true'});
+  const g0=el('g',{class:'drift'},s);
+  el('path',{d:'M330 62 a20 20 0 0 1 18-30 a26 26 0 0 1 48-4 a20 20 0 0 1 28 16 a16 16 0 0 1-4 32 h-78 a16 16 0 0 1-12-14z',fill:'var(--cloud)',stroke:'var(--ink)','stroke-width':2},g0);
+  const y0=200, yb=120;
+  el('path',{d:`M14 ${y0} H408`,stroke:'var(--ink)','stroke-width':6,'stroke-linecap':'round'},s);
+  el('path',{d:`M130 ${y0} C160 ${y0} 160 ${yb} 200 ${yb} H260 C300 ${yb} 300 ${y0} 330 ${y0}`,fill:'none',stroke:'var(--ink)','stroke-width':5,'stroke-linecap':'round'},s);
+  const pill=(t,x,y,above,cls,delay,yellow)=>{
+    const g=el('g',{class:'pop'+(cls?' '+cls:''),style:`animation-delay:${delay}s`},s);
+    const w=t.length*9.4+24, py=above?y-62:y+30;
+    el('path',{d:`M${x} ${above?y-18:y+18} V${above?py+28:py}`,stroke:'var(--ink)','stroke-width':2},g);
+    el('rect',{x:x-w/2,y:py,width:w,height:30,rx:15,fill:yellow?'#ffd23f':'var(--panel)',stroke:'var(--ink)','stroke-width':2},g);
+    txt(g,x,py+20,t,{'text-anchor':'middle',style:`font:700 14.5px var(--mono);fill:${yellow?'#1f1b2e':'var(--ink)'}`});
+  };
+  const C2={fix:'fix',feat:'feat',docs:'doc',test:'test',chore:'chore'};
+  [['fix',50,y0,0],['feat',130,y0,0],['docs',230,yb,1],['test',220,y0,0],['chore',330,y0,0]].forEach(([t,x,y,ab],i)=>{
+    el('circle',{cx:x,cy:y,r:15,fill:C(C2[t]),stroke:'var(--ink)','stroke-width':3.5},s);
+    pill(t,x,y,ab,'',i*1.1);
+  });
+  el('circle',{cx:404,cy:y0,r:15,fill:'var(--panel)',stroke:'var(--ink)','stroke-width':3.5,'stroke-dasharray':'5 4'},s);
+  pill('?',404,y0,1,'wob',5.6,1);
+  // the cat, sitting on the end of the branch, pawing at the unlabelled commit
+  const cx=470, cy=y0-4, cat=el('g',{},s);
+  el('ellipse',{cx:cx+4,cy:cy+64,rx:40,ry:7,fill:'var(--ink)',opacity:.13},cat);
+  el('path',{class:'tail',d:`M${cx+22} ${cy+58} q30 -2 26 -34 q-2 -12 8 -18`,stroke:'var(--art)','stroke-width':8,fill:'none','stroke-linecap':'round'},cat);
+  el('path',{d:`M${cx-22} ${cy+62} q-6 -40 10 -58 q16 -12 34 0 q16 18 10 58z`,fill:'var(--art)'},cat);
+  el('circle',{cx:cx+2,cy:cy-14,r:22,fill:'var(--art)'},cat);
+  el('path',{d:`M${cx-17} ${cy-26} l-3 -24 17 13z M${cx+21} ${cy-26} l3 -24 -17 13z`,fill:'var(--art)'},cat);
+  el('path',{d:`M${cx-14} ${cy-30} l-1 -12 8 7z M${cx+18} ${cy-30} l1 -12 -8 7z`,fill:'#ff9fb0'},cat);
+  el('ellipse',{cx:cx-7,cy:cy-16,rx:3.6,ry:5,fill:'#ffd23f'},cat); el('ellipse',{cx:cx+11,cy:cy-16,rx:3.6,ry:5,fill:'#ffd23f'},cat);
+  el('circle',{cx:cx-6.2,cy:cy-17,r:1.3,fill:'var(--art)'},cat); el('circle',{cx:cx+11.8,cy:cy-17,r:1.3,fill:'var(--art)'},cat);
+  el('path',{d:`M${cx} ${cy-5} l2.5 2 2.5 -2`,stroke:'#ff9fb0','stroke-width':1.8,fill:'none','stroke-linecap':'round'},cat);
+  el('path',{d:`M${cx-18} ${cy+6} q20 8 38 0`,stroke:'#ff6b57','stroke-width':5,fill:'none','stroke-linecap':'round'},cat);
+  el('circle',{cx:cx+1,cy:cy+12,r:4,fill:'#ffd23f',stroke:'var(--art)','stroke-width':1},cat);
+  el('path',{class:'paw',d:`M${cx-14} ${cy+24} q-22 -4 -40 -10`,stroke:'var(--art)','stroke-width':10,fill:'none','stroke-linecap':'round'},cat);
+  el('path',{d:`M${cx-10} ${cy+60} v-8 M${cx+14} ${cy+60} v-8`,stroke:'var(--panel)','stroke-width':1.5,opacity:.5},cat);
+  $('art').appendChild(s);
+}
+
+/* ---------- in-browser model ---------- */
+const URL_RE=/http\S+/g, ISS=/#\d+/g, HASH=/\b[0-9a-f]{7,40}\b/g, REF=/\(?#\s*(\d+|<i>)\)?/g;
+const PREFIX=/^[a-z0-9]+(\([^\)]*\))?[:]/;
+function clean(t){ return t.toLowerCase().replace(PREFIX,'').replace(URL_RE,'').replace(ISS,'').replace(HASH,'').replace(REF,'').replace(/\s+/g,' ').trim(); }
+function wordFeats(t){ const toks=t.match(/\b\w\w+\b/gu)||[]; const out=[...toks]; for(let i=0;i+1<toks.length;i++) out.push(toks[i]+' '+toks[i+1]); return out; }
+function charFeats(t){ const out=[]; for(const w0 of t.replace(/\s\s+/g,' ').split(' ').filter(Boolean)){ const w=' '+w0+' '; for(let n=3;n<=4;n++){ let o=0; out.push(w.slice(o,o+n)); while(o+n<w.length){ o++; out.push(w.slice(o,o+n)); } if(o===0) break; } } return out; }
+function fileFeats(t){ return (t.toLowerCase().match(/[a-z]+/g)||[]); }
+function vec(block,feats){
+  const tf=new Map(); for(const f of feats){ const j=block.idx.get(f); if(j!==undefined) tf.set(j,(tf.get(j)||0)+1); }
+  let nrm=0; const v=[]; for(const [j,c] of tf){ const x=(1+Math.log(c))*block.idf[j]; v.push([j,x]); nrm+=x*x; }
+  nrm=Math.sqrt(nrm)||1; return v.map(([j,x])=>[j,x/nrm]);
+}
+function predict(msg,files){
+  const z=M.intercept.slice();
+  const add=(b,v)=>{ for(const [j,x] of v){ const w=b.w[j]; for(let k=0;k<z.length;k++) z[k]+=w[k]/100*x; } };
+  add(M.word,vec(M.word,wordFeats(msg))); add(M.char,vec(M.char,charFeats(msg))); if(files.trim()) add(M.files,vec(M.files,fileFeats(files)));
+  const m=Math.max(...z), e=z.map(v=>Math.exp(v-m)), s=e.reduce((a,b)=>a+b,0);
+  const p={}; M.labels.forEach((l,k)=>p[l]=e[k]/s); return p;
+}
+const EXAMPLES=[
+  ['fix null pointer exception in login',''],
+  ['add new user profile page',''],
+  ['update readme with installation guide','README.md'],
+  ['clean up whitespace',''],
+  ['refactor authentication logic',''],
+  ['oops',''],
+  ['handle empty response from the payments api','src/api/payments.ts test/api/payments.spec.ts'],
+  ['bump eslint and prettier versions','package.json package-lock.json'],
+];
+function demo(){
+  const box=$('chips'); box.replaceChildren();
+  EXAMPLES.forEach(([m,f])=>{ const b=h('button','chip',m+(f?'  + files':'')); b.type='button'; b.onclick=()=>{ $('msg').value=m; $('files').value=f; run(); }; box.appendChild(b); });
+  const run=()=>{
+    const raw=$('msg').value, files=$('files').value, c=clean(raw);
+    const thr=+$('thr').value/100; $('thr-v').textContent=Math.round(thr*100)+'%';
+    $('stripped').replaceChildren(); if(raw.trim() && PREFIX.test(raw.trim().toLowerCase())){ const sp=h('span',null,'Prefix removed. The model sees: '); const cd=h('code',null,c||'(nothing left)'); $('stripped').append(sp,cd); }
+    const v=$('verdict'); v.replaceChildren(); const pb=$('probs'); pb.replaceChildren();
+    if(!c){ v.append(h('span','why','Type a message to classify it.')); return; }
+    const p=predict(c,files); const order=Object.entries(p).sort((a,b)=>b[1]-a[1]); const [top,tp]=order[0];
+    const words=c.split(' ').filter(Boolean).length;
+    if(tp>=thr){ const bg=h('span','badge'); const i=h('i'); i.style.background=C(top); bg.append(i,LN[top]); const big=h('span','big',LN[top]); big.style.color='var(--ink)';
+      v.append(big,h('span','why',`${Math.round(tp*100)}% sure.`+(words<3?' Very short messages are a guess, the training data has none under 3 words.':'')));
+    } else { v.append(h('span','big','not sure'),h('span','why',`Its best guess is ${LN[top]} at ${Math.round(tp*100)}%, which is under your bar, so it abstains.`)); }
+    order.forEach(([l,x])=>{ const r=h('div','pr'); r.appendChild(h('span',null,LN[l])); const t=h('div','tr'); const f=h('div','fl'); f.style.width=(x*100).toFixed(1)+'%'; f.style.background=C(l); t.appendChild(f); r.append(t,h('b',null,Math.round(x*100)+'%')); pb.appendChild(r); });
+    const ab=D.abstain.files.find(a=>a.threshold<=thr) ;
+    let cov=null; for(const a of D.abstain.files){ if(a.threshold>=thr) cov=a; }
+    $('thr-note').textContent=cov?`At this bar the model answers about ${Math.round(cov.coverage*100)}% of test commits and gets ${Math.round(cov.acc*100)}% of those right.`:'At this bar the model answers every commit.';
+  };
+  ['msg','files','thr'].forEach(id=>$(id).addEventListener('input',run)); run();
+}
+
+/* ---------- funnel + class mix ---------- */
+function funnel(){
+  const f=$('funnel'); const max=D.funnel[0][1];
+  D.funnel.forEach(([lab,n],i)=>{ const r=h('div','fu'); r.appendChild(h('span',null,lab)); const t=h('div','tr'); const fl=h('div','fl'); fl.style.width=(n/max*100)+'%'; t.appendChild(fl);
+    hover(t,e=>showTip(e,lab,[[fmt(n),'commits'],[(n/max*100).toFixed(1)+'%','of all commits']])); t.tabIndex=0; r.append(t,h('b',null,fmt(n))); f.appendChild(r); });
+  const mx=$('mix'); const tot=L.reduce((a,l)=>a+D.train_counts[l],0);
+  mx.setAttribute('aria-label','Training set by class: '+L.map(l=>`${LN[l]} ${D.train_counts[l]}`).join(', '));
+  L.forEach(l=>{ const n=D.train_counts[l]; const d=h('div'); d.style.flex=n; d.style.background=C(l); d.tabIndex=0; const pc=n/tot*100; if(pc>8) d.textContent=`${LN[l]} ${pc.toFixed(0)}%`; d.style.color='#fff'; if(l==='test') d.style.color='#1f1b2e';
+    hover(d,e=>showTip(e,LN[l],[[fmt(n),'training commits'],[pc.toFixed(1)+'%','of the training set']])); mx.appendChild(d); });
+  legend('mix-lg',L.map(l=>[`${LN[l]} ${(D.train_counts[l]/tot*100).toFixed(0)}%`,C(l),'dot']));
+}
+
+/* ---------- report models ---------- */
+const RM=[['tfidf','TF-IDF + logistic regression','var(--s1)'],['codebert','CodeBERT','var(--s2)'],['icf','CodeBERT + ICF','var(--s3)']];
+function repBars(){
+  const W=NAR?360:520, rowH=30, H=RM.length*2*rowH+60, x0=NAR?120:190, x1=W-50;
+  const s=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Accuracy and macro F1 for three models from the report'});
+  const x=lin(0,1,x0,x1);
+  [0,.25,.5,.75,1].forEach(v=>{ el('line',{x1:x(v),x2:x(v),y1:10,y2:H-24,class:'gl'},s); txt(s,x(v),H-8,Math.round(v*100)+'%',{'text-anchor':'middle'}); });
+  let y=14;
+  [['acc','Accuracy'],['mf1','Macro F1']].forEach(([k,lab])=>{
+    txt(s,4,y+10,lab,{style:'font:700 12px var(--mono);fill:var(--ink)'}); y+=16;
+    RM.forEach(([m,name])=>{ const v=D.report[m][k]; const g=el('g',{class:'bar-row',tabindex:0},s);
+      txt(g,x0-8,y+14,NAR?name.replace(' + logistic regression',''):name,{'text-anchor':'end'});
+      el('rect',{class:'bar',x:x0,y:y+2,width:x(v)-x0,height:18,rx:4,fill:m==='codebert'?'var(--s1)':'color-mix(in srgb,var(--s1) 45%,var(--panel))'},g);
+      txt(g,x(v)+6,y+15,(v*100).toFixed(1)+'%',{class:'vlabel'});
+      hover(g,e=>showTip(e,name,[[(v*100).toFixed(1)+'%',lab]])); y+=rowH-6; });
+    y+=10; });
+  $('rep-bars').replaceChildren(s);
+  table('rep-t',['Model','Accuracy','Macro F1'],RM.map(([m,n])=>[n,(D.report[m].acc*100).toFixed(1)+'%',D.report[m].mf1.toFixed(3)]));
+}
+function repCls(){
+  segs('rep-m',[['p','Precision'],['r','Recall'],['f1','F1']],'rm',repCls);
+  legend('rep-lg',RM.map(([m,n,c])=>[n,c,'dot']));
+  const W=NAR?360:520, gH=NAR?54:48, H=L.length*gH+34, x0=74, x1=W-44;
+  const s=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Per-class scores for three models'});
+  const x=lin(0,1,x0,x1);
+  [0,.5,1].forEach(v=>{ el('line',{x1:x(v),x2:x(v),y1:4,y2:H-22,class:'gl'},s); txt(s,x(v),H-6,v.toFixed(1),{'text-anchor':'middle'}); });
+  L.forEach((l,i)=>{ const y=8+i*gH; txt(s,x0-8,y+gH/2,LN[l],{'text-anchor':'end',style:'font:600 12px var(--mono);fill:var(--ink)'});
+    RM.forEach(([m,name,c],k)=>{ const v=D.report[m].pc[l][state.rm]; const g=el('g',{class:'bar-row',tabindex:0},s); const yy=y+k*((gH-8)/3);
+      el('rect',{class:'bar',x:x0,y:yy,width:Math.max(2,x(v)-x0),height:(gH-8)/3-2,rx:3,fill:c},g);
+      txt(g,x(v)+5,yy+(gH-8)/3-4,v.toFixed(2),{style:'font-size:10px'});
+      hover(g,e=>showTip(e,`${LN[l]} · ${name}`,['p','r','f1'].map(q=>[D.report[m].pc[l][q].toFixed(2),{p:'precision',r:'recall',f1:'F1'}[q]]))); }); });
+  $('rep-cls').replaceChildren(s);
+  const hd=['Class'];RM.forEach(([m,n])=>hd.push(n+' P',n+' R',n+' F1'));
+  table('rep-ct',hd,L.map(l=>[LN[l],...RM.flatMap(([m])=>['p','r','f1'].map(q=>D.report[m].pc[l][q].toFixed(2)))]));
+}
+
+/* ---------- confusion ---------- */
+const CMM={files:'Message + files (rebuild)',tfidf:'TF-IDF baseline'};
+let cmSel=['fix','feat'];
+function cm(){
+  segs('cm-m',Object.entries(CMM),'cm',cm);
+  const m=D.cm[state.cm]; const n=L.length; const cs=NAR?44:58, x0=76, y0=40, W=x0+n*cs+6, H=y0+n*cs+6;
+  const s=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Confusion matrix, row-normalised'});
+  txt(s,x0+n*cs/2,12,'predicted →',{'text-anchor':'middle'});
+  L.forEach((l,j)=>txt(s,x0+j*cs+cs/2,y0-8,NAR?LN[l].slice(0,4):LN[l],{'text-anchor':'middle',style:'font-size:10.5px'}));
+  L.forEach((t,i)=>{ const row=m[t]; const tot=L.reduce((a,p)=>a+row[p],0);
+    txt(s,x0-8,y0+i*cs+cs/2+4,LN[t],{'text-anchor':'end',style:'font:600 11.5px var(--mono);fill:var(--ink)'});
+    L.forEach((p,j)=>{ const v=row[p]/tot; const g=el('g',{tabindex:0,style:'cursor:pointer'},s);
+      const r=el('rect',{class:'cell',x:x0+j*cs+1,y:y0+i*cs+1,width:cs-2,height:cs-2,rx:4,fill:`color-mix(in srgb,var(--seq1) ${Math.round(Math.sqrt(v)*100)}%,var(--seq0))`},g);
+      if(cmSel[0]===t&&cmSel[1]===p) r.setAttribute('stroke','var(--hl)'),r.setAttribute('stroke-width',3);
+      txt(g,x0+j*cs+cs/2,y0+i*cs+cs/2+4,Math.round(v*100)+'%',{'text-anchor':'middle',style:`font:600 ${NAR?10:11.5}px var(--mono);fill:${v>.3?'#fff':'var(--ink)'}`});
+      hover(g,e=>showTip(e,`true ${LN[t]} → guessed ${LN[p]}`,[[(v*100).toFixed(1)+'%','of true '+LN[t]],[fmt(row[p]),'commits']]));
+      const pick=()=>{ cmSel=[t,p]; cm(); }; g.addEventListener('click',pick); g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(); } });
+    }); });
+  $('cm').replaceChildren(s);
+  const [t,p]=cmSel; $('cm-h').textContent=t===p?`Correct: true ${LN[t]}, guessed ${LN[p]}`:`True ${LN[t]}, guessed ${LN[p]}`;
+  const ul=$('cm-ex'); ul.replaceChildren();
+  if(state.cm!=='files'){ ul.appendChild(h('li',null,'Examples are shown for the message + files model. Switch models to see them.')); }
+  else { const ex=D.ex.filter(e=>e.label===t&&e.pred===p).slice(0,6);
+    if(!ex.length) ul.appendChild(h('li',null,'No commits in the 400-commit sample landed here.'));
+    ex.forEach(e=>{ const li=h('li',null,e.message); li.appendChild(h('small',null,(e.files?e.files.split(' ').slice(0,3).join('  '):'(no files)')+` · ${Math.round(e.conf*100)}% sure`)); ul.appendChild(li); }); }
+  table('cm-t',['True \\ guessed',...L.map(l=>LN[l])],L.map(t=>[LN[t],...L.map(p=>fmt(m[t][p]))]));
+}
+
+/* ---------- ladder ---------- */
+function ladder(){
+  const R=D.ladder; const W=NAR?360:900, rowH=NAR?46:36, x0=NAR?10:300, x1=W-60, H=R.length*rowH+40;
+  const s=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Accuracy and macro F1 for every model'});
+  const x=lin(.3,.8,x0,x1);
+  [.3,.4,.5,.6,.7,.8].forEach(v=>{ el('line',{x1:x(v),x2:x(v),y1:6,y2:H-24,class:'gl'},s); txt(s,x(v),H-6,Math.round(v*100)+'%',{'text-anchor':'middle'}); });
+  R.forEach((r,i)=>{ const y=14+i*rowH+(NAR?16:0); const g=el('g',{class:'bar-row',tabindex:0},s);
+    txt(g,NAR?x0:x0-12,NAR?y-10:y+4,r.name,{'text-anchor':NAR?'start':'end',style:`font:${r.best?700:500} 12.5px var(--sans);fill:var(--ink)`});
+    if(!NAR) txt(g,x0-12,y+18,r.src==='report'?'from the report':'my rebuild',{'text-anchor':'end',style:'font-size:10px'});
+    el('line',{x1:x(Math.min(r.acc,r.mf1)),x2:x(Math.max(r.acc,r.mf1)),y1:y,y2:y,stroke:'var(--line)','stroke-width':4},g);
+    el('circle',{cx:x(r.mf1),cy:y,r:7,fill:'var(--s2)',stroke:'var(--panel)','stroke-width':2},g);
+    el('circle',{cx:x(r.acc),cy:y,r:7,fill:'var(--s1)',stroke:'var(--panel)','stroke-width':2},g);
+    txt(g,x(r.acc)+(r.acc>=r.mf1?11:-11),y+4,(r.acc*100).toFixed(1)+'%',{'text-anchor':r.acc>=r.mf1?'start':'end',class:'vlabel'});
+    el('rect',{x:0,y:y-rowH/2,width:W,height:rowH,fill:'transparent'},g);
+    hover(g,e=>showTip(e,r.name,[[(r.acc*100).toFixed(1)+'%','accuracy','var(--s1)'],[r.mf1.toFixed(3),'macro F1','var(--s2)'],[r.src==='report'?'report':'rebuild','source']])); });
+  $('ladder').replaceChildren(s);
+  legend('lad-lg',[['Accuracy','var(--s1)','dot'],['Macro F1','var(--s2)','dot']]);
+  table('lad-t',['Model','Source','Accuracy','Macro F1'],R.map(r=>[r.name,r.src,(r.acc*100).toFixed(1)+'%',r.mf1.toFixed(3)]));
+}
+function signals(){
+  segs('sig-c',L.map(l=>[l,LN[l]]),'sc',signals);
+  const f=D.sig[state.sc]; const put=(id,arr)=>{ const b=$(id); b.replaceChildren(); arr.forEach(([t,w])=>{ const sp=h('span',null,t); sp.style.borderColor=C(state.sc); sp.appendChild(h('em',null,'+'+w.toFixed(1))); b.appendChild(sp); }); };
+  put('sig-w',f.words); put('sig-f',f.files);
+}
+
+/* ---------- abstain ---------- */
+const AB=[['files','Message + files','var(--s1)'],['tfidf','TF-IDF baseline','var(--s2)']];
+function abstain(){
+  const cov=+$('cov').value/100; $('cov-v').textContent=Math.round(cov*100)+'%';
+  const W=NAR?360:900, H=NAR?260:300, x0=48, x1=W-20, y0=H-34, y1=12;
+  const x=lin(.1,1,x0,x1), y=lin(.4,1,y0,y1);
+  const s=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Accuracy on the commits the model answers, by share of commits answered'});
+  yaxis(s,y,[.4,.6,.8,1],x0,x1,v=>Math.round(v*100)+'%');
+  [.1,.25,.5,.75,1].forEach(v=>txt(s,x(v),H-12,Math.round(v*100)+'%',{'text-anchor':'middle'}));
+  txt(s,x1,H-0,'share of commits answered →',{'text-anchor':'end',style:'font-size:10px'});
+  AB.forEach(([k,n,c])=>{ const pts=D.abstain[k]; el('polyline',{points:pts.map(p=>`${x(p.coverage)},${y(p.acc)}`).join(' '),fill:'none',stroke:c,'stroke-width':2.5,'stroke-linejoin':'round'},s);
+    const f0=pts[0]; txt(s,x(f0.coverage)+4,y(f0.acc)+(k==='files'?16:-10),n,{'text-anchor':'start',style:`font:600 11.5px var(--mono);fill:var(--ink)`}); });
+  el('line',{x1:x(cov),x2:x(cov),y1:y1,y2:y0,class:'crosshair'},s);
+  const at=k=>D.abstain[k].reduce((a,b)=>Math.abs(b.coverage-cov)<Math.abs(a.coverage-cov)?b:a);
+  AB.forEach(([k,n,c])=>{ const p=at(k); el('circle',{cx:x(p.coverage),cy:y(p.acc),r:6,fill:c,stroke:'var(--panel)','stroke-width':2},s); });
+  const hit=el('rect',{x:x0,y:y1,width:x1-x0,height:y0-y1,fill:'transparent'},s);
+  hit.addEventListener('pointermove',e=>{ const bb=s.getBoundingClientRect(); const cx=(e.clientX-bb.left)/bb.width*W; const cv=Math.max(.1,Math.min(1,.1+(cx-x0)/(x1-x0)*.9));
+    const near=k=>D.abstain[k].reduce((a,b)=>Math.abs(b.coverage-cv)<Math.abs(a.coverage-cv)?b:a);
+    showTip(e,`answering ${Math.round(near('files').coverage*100)}% of commits`,AB.map(([k,n,c])=>[(near(k).acc*100).toFixed(1)+'%',n,c])); });
+  hit.addEventListener('pointerleave',hideTip);
+  $('abstain').replaceChildren(s);
+  legend('ab-lg',AB.map(([k,n,c])=>[n,c]));
+  const p=at('files');
+  $('cov-k').replaceChildren();
+  [[ (p.acc*100).toFixed(1)+'%','accuracy on the commits it answers'],[Math.round((1-p.coverage)*100)+'%','of commits it skips as "not sure"'],[Math.round(p.threshold*100)+'%','confidence bar that gives this'],[(D.abstain.files[D.abstain.files.length-1].acc*100).toFixed(1)+'%','if it has to answer everything']].forEach(([b,t])=>{ const d=h('div'); const bb=h('b','sm',b); d.append(bb,h('span',null,t)); $('cov-k').appendChild(d); });
+  table('ab-t',['Answered','Msg + files acc.','Confidence bar','TF-IDF acc.'],D.abstain.files.map((a,i)=>[Math.round(a.coverage*100)+'%',(a.acc*100).toFixed(1)+'%',Math.round(a.threshold*100)+'%',(D.abstain.tfidf[i].acc*100).toFixed(1)+'%']));
+}
+
+/* ---------- wild ---------- */
+const WM=[['tfidf','TF-IDF baseline'],['files_bal','Message + files, balanced'],['files','Message + files']];
+function wild(){
+  const W=NAR?360:520, rowH=44, x0=NAR?110:180, x1=W-50, H=WM.length*rowH+40;
+  const s=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Accuracy on the test set and on fresh commits'});
+  const x=lin(0,1,x0,x1);
+  [0,.25,.5,.75,1].forEach(v=>{ el('line',{x1:x(v),x2:x(v),y1:6,y2:H-24,class:'gl'},s); txt(s,x(v),H-6,Math.round(v*100)+'%',{'text-anchor':'middle'}); });
+  WM.forEach(([k,n],i)=>{ const y=10+i*rowH; const r=D.wild.models[k]; const g=el('g',{class:'bar-row',tabindex:0},s);
+    txt(g,x0-8,y+18,NAR?n.replace('Message','Msg'):n,{'text-anchor':'end',style:'font-size:10.5px'});
+    el('rect',{class:'bar',x:x0,y:y,width:x(r.test)-x0,height:14,rx:3,fill:'color-mix(in srgb,var(--s1) 40%,var(--panel))'},g);
+    el('rect',{class:'bar',x:x0,y:y+16,width:x(r.acc)-x0,height:14,rx:3,fill:'var(--s1)'},g);
+    txt(g,x(r.test)+5,y+11,(r.test*100).toFixed(0)+'% test',{style:'font-size:10px'});
+    txt(g,x(r.acc)+5,y+27,(r.acc*100).toFixed(0)+'% fresh',{class:'vlabel',style:'font-size:10.5px'});
+    hover(g,e=>showTip(e,n,[[(r.test*100).toFixed(1)+'%','CommitBench test'],[(r.acc*100).toFixed(1)+'%','fresh 2025–26 commits'],[r.mf1.toFixed(3),'macro F1 on fresh']])); });
+  $('wild-bars').replaceChildren(s);
+  const f=D.wild.models.files;
+  $('wild-take').textContent=`Accuracy falls from ${Math.round(f.test*100)}% to ${Math.round(f.acc*100)}% on ${fmt(D.wild.n)} fresh commits`;
+  $('wild-fixr').textContent=Math.round(f.rec.refactor*100)+'%';
+  $('wild-note').textContent=`Fresh commits from ${Object.keys(D.wild.repos).join(', ')}. The mix is different from CommitBench: ${Math.round(D.wild.counts.doc/D.wild.n*100)}% are docs, compared with 5% in training.`;
+  table('wild-t',['Model','CommitBench test','Fresh commits','Fresh macro F1'],WM.map(([k,n])=>[n,(D.wild.models[k].test*100).toFixed(1)+'%',(D.wild.models[k].acc*100).toFixed(1)+'%',D.wild.models[k].mf1.toFixed(3)]));
+  const ul=$('feed'); ul.replaceChildren();
+  D.feed.forEach(e=>{ const li=h('li'); const ok=e.label===e.pred; const m=h('span','ok',ok?'✓':'✗'); m.style.color=ok?'var(--c-chore)':'var(--c-feat)'; m.setAttribute('aria-label',ok?'correct':'wrong');
+    const mid=h('span',null,e.raw); mid.appendChild(h('small',null,`  ${e.repo} · ${e.date}`));
+    li.append(m,mid,h('small',null,ok?LN[e.pred]:`said ${LN[e.pred]}`)); ul.appendChild(li); });
+}
+
+/* ---------- by tag ---------- */
+function tags(){
+  segs('tag-m',[['files','Message + files'],['tfidf','TF-IDF baseline']],'tm',tags);
+  const T=D.tags[state.tm].filter(t=>L.includes(t.label)).sort((a,b)=>L.indexOf(a.label)-L.indexOf(b.label)||b.n-a.n);
+  const W=NAR?360:900, rowH=26, x0=NAR?120:220, x1=W-60; let H=T.length*rowH+60;
+  const s=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Accuracy by the prefix the developer wrote'});
+  const x=lin(0,1,x0,x1); [0,.25,.5,.75,1].forEach(v=>{ el('line',{x1:x(v),x2:x(v),y1:4,y2:H-24,class:'gl'},s); txt(s,x(v),H-6,Math.round(v*100)+'%',{'text-anchor':'middle'}); });
+  let y=8, prev=null;
+  T.forEach(t=>{ if(prev&&prev!==t.label) y+=8; prev=t.label; const g=el('g',{class:'bar-row',tabindex:0},s);
+    txt(g,x0-8,y+14,`${t.tag}:  → ${LN[t.label]}`,{'text-anchor':'end',style:'font-size:11.5px'});
+    el('rect',{class:'bar',x:x0,y:y+2,width:x(t.acc)-x0,height:16,rx:3,fill:C(t.label)},g);
+    txt(g,x(t.acc)+6,y+15,Math.round(t.acc*100)+'%',{class:'vlabel'});
+    hover(g,e=>showTip(e,`"${t.tag}:" commits`,[[(t.acc*100).toFixed(1)+'%','classified correctly'],[fmt(t.n),'test commits']])); y+=rowH; });
+  s.setAttribute('viewBox',`0 0 ${W} ${y+30}`); [...s.querySelectorAll('line.gl')].forEach(l=>l.setAttribute('y2',y+4)); [...s.children].filter(c=>c.tagName==='text'&&c.getAttribute('y')==String(H-6)).forEach(t=>t.setAttribute('y',y+22));
+  $('tags').replaceChildren(s);
+  table('tag-t',['Prefix','Class','Test commits','Accuracy'],T.map(t=>[t.tag,LN[t.label],fmt(t.n),(t.acc*100).toFixed(1)+'%']));
+}
+
+Promise.all([fetch('data/results.json').then(r=>r.json()),fetch('data/model.json').then(r=>r.json())]).then(([d,m])=>{
+  D=d; M=m; ['word','char','files'].forEach(k=>{ M[k].idx=new Map(M[k].vocab.map((v,i)=>[v,i])); });
+  drawArt(); demo(); funnel(); repBars(); repCls(); cm(); ladder(); signals();
+  $('cov').addEventListener('input',abstain); abstain(); wild(); tags();
+}).catch(e=>{ console.error(e); document.querySelector('.wrap').insertAdjacentHTML('afterbegin','<div class="err" style="display:block">Couldn\'t load the data for this page. Try reloading.</div>'); });
+</script>
+</body>
+</html>
