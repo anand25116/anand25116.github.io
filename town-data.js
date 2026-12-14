@@ -25,6 +25,9 @@ const IT={
  nyc:{k:'proj',n:'NYC collisions',org:'Data pipeline project',sh:'NYC crossing',w:'data pipeline',c:'--proj',sk:['py','sql','etl','dq','dbt','ci'],url:'https://github.com/anand25116/NYC-collisions',page:'projects/nyc-collisions/',
    p:['Every police-reported crash in New York since 2018, pulled from NYC Open Data by an incremental pipeline: a watermark plus a 30-day lookback catches crashes amended after the fact, raw pages land in a bronze parquet layer, and dbt on DuckDB dedupes, cleans and models them with tests on every run. A weekly GitHub Actions job refreshes it. Hence the little fender-bender at this crossing.'],
    fact:['1M+','crashes processed'],fact2:['weekly','refresh, tested every run'],stack:'Python · SQL · dbt · DuckDB · GitHub Actions'},
+ fin:{k:'proj',n:'Credit risk pipeline',org:'Data pipeline and model project',sh:'Loan office',w:'data pipeline',c:'--proj',sk:['py','sql','etl','dbt','dq','ci','ml'],url:'https://github.com/anand25116/Financial-Market-Analysis-Platform',page:'projects/credit-risk/',
+   p:['1.35 million real Lending Club loans, landed month by month into a bronze layer and built into a DuckDB warehouse with dbt, with 32 models and tests on every build. A default model is trained on 2007–2014 and tested on 2016–2018, so it has to predict loans it has never seen. Approving the safest 70% cuts the default rate from 22.4% to 16.9%; FICO alone gets to 19.7%. A drift monitor caught what feature checks missed: the inputs stayed stable while defaults rose. The needle on the roof keeps scoring applicants.'],
+   fact:['1.35M','loans landed and tested'],fact2:['16.9%','defaults when approving 70%, from 22.4%'],stack:'Python · SQL · dbt · DuckDB · scikit-learn · GitHub Actions'},
  lake:{k:'hub',n:'Data lakehouse',org:'The pattern the whole town runs on',sh:'data lakehouse',c:'--water',sk:['sql','etl','dq','dbt','pbi','ml'],
    p:['Raw data from every job lands in the lake first. It gets cleaned and conformed on the way up, and only the modelled top layer is served. The same tables feed dashboards for people and features for ML models, which is where data work is heading.','This one is a drawing of how I think about the stack, not a single system I built. Click the jobs around it to see the real work.']},
  commit:{k:'proj',n:'Commitment Issues',org:'Rutgers NLP (CS533) with Ethan Nguyen and Santanu Agarwal',sh:'Commit cottage',w:'Rutgers',c:'--proj',sk:['py','ml','etl'],url:'https://github.com/anand25116/commitment-issues',page:'projects/commitment-issues/',
@@ -43,7 +46,8 @@ const IT={
    fact:['90%','coverage won back after a shift'],fact2:['425','configurations × 5 seeds'],stack:'Python · PyTorch · Chronos · pandas · conformal prediction'}
 };
 // one-line summaries for the projects page
-const TAG={aci:'How fast 90% forecast intervals win their coverage back after the data suddenly changes.',
+const TAG={fin:'1.35 million real loans landed month by month, tested with dbt, and scored by a default model judged on later years.',
+ aci:'How fast 90% forecast intervals win their coverage back after the data suddenly changes.',
  senti:'1.2 million Amazon reviews streamed through Kafka, scored as they land, with alerts when complaints spike.',
  mise:'32,719 free-text recipes turned into tested allergen and diet labels, then a week of dinners the whole family can eat.',
  nyc:'Every police-reported NYC crash since 2018, pulled incrementally and modelled with dbt on DuckDB.',

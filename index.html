@@ -109,6 +109,8 @@ button:focus-visible,a:focus-visible,.bld:focus-visible{outline:3px solid var(--
 @keyframes catw{0%,6%{transform:translate(0,0)}44%,56%{transform:translate(var(--cdx),var(--cdy))}94%,100%{transform:translate(0,0)}}
 @keyframes catf{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}}
 @keyframes catb{to{transform:translateY(-1.5px)}}
+@keyframes gauge{0%,12%{transform:rotate(0deg)}30%,42%{transform:rotate(62deg)}60%,72%{transform:rotate(118deg)}90%,100%{transform:rotate(20deg)}}
+#city .gauge{transform-box:fill-box;transform-origin:center;animation:gauge 7s ease-in-out infinite}
 @keyframes vane{0%{transform:rotate(-6deg)}60%{transform:rotate(-6deg)}70%{transform:rotate(14deg)}100%{transform:rotate(10deg)}}
 .wkplane{animation:wkfly 14s ease-in-out infinite}
 @keyframes wkfly{0%{transform:translate(0,0);opacity:0}4%{opacity:1}12%{transform:translate(26px,-10px)}24%{transform:translate(44px,4px)}36%{transform:translate(20px,16px)}48%{transform:translate(0,0)}60%{transform:translate(26px,-10px)}70%{transform:translate(40px,6px)}84%{transform:translate(var(--lx),var(--ly));opacity:1}88%,100%{transform:translate(var(--lx),var(--ly));opacity:0}}
@@ -235,9 +237,9 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
 .key button:hover,.dn:hover,nav a:hover{transform:translateY(-2px)}
 .lst button:hover{transform:translateX(3px)}
 .ill .float{will-change:transform}
-@media (prefers-reduced-motion:reduce){ .cloud,.float,.armj,.vane,.catw,.catf,.catb,.wkplane,.wkq,.wkok,#city .steam circle{animation:none!important} .wkok{opacity:0} html{scroll-behavior:auto} }
+@media (prefers-reduced-motion:reduce){ .cloud,.float,.armj,.vane,.catw,.catf,.catb,.wkplane,.wkq,.wkok,#city .steam circle,#city .gauge{animation:none!important} .wkok{opacity:0} html{scroll-behavior:auto} }
 .clone *{animation:none!important;transition:none!important}.town .orb svg{min-width:0!important;width:100%!important;height:100%!important;display:block}.clone .sun,.clone .moon{display:none}
-@media (pointer:coarse), (max-width:900px){ #city .armj,#city .vane,#city .ring,#city .catw,#city .catf,#city .catb,#city .steam circle{animation:none} #city .ring{opacity:0} }
+@media (pointer:coarse), (max-width:900px){ #city .armj,#city .vane,#city .ring,#city .catw,#city .catf,#city .catb,#city .steam circle,#city .gauge{animation:none} #city .ring{opacity:0} }
 </style>
 </head>
 <body>
@@ -258,7 +260,7 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
     <div class="stage" id="town">
       <div class="town">
         <span class="hint">tap a building ↓</span>
-        <div class="tscroll" id="tscroll"><svg id="city" viewBox="-680 -80 1360 780" role="img" aria-label="Isometric illustration of a small town. Job buildings: Rutgers IP&amp;O, CBIM lab, Wish Technologies and Upstackers, piped into a central data warehouse that feeds a dashboard billboard. Project buildings: an ACI regime shifts forecast station, a campus marketplace stall, a commit-classifier cottage with a wandering cat, an air-traffic control tower for a Wikipedia article on data stream mining, BookScout, live sentiment newsstand, a Mise en Place kitchen with bronze, silver and gold prep bowls on its sign, and an NYC collisions intersection."></svg></div>
+        <div class="tscroll" id="tscroll"><svg id="city" viewBox="-680 -80 1360 780" role="img" aria-label="Isometric illustration of a small town. Job buildings: Rutgers IP&amp;O, CBIM lab, Wish Technologies and Upstackers, piped into a central data warehouse that feeds a dashboard billboard. Project buildings: an ACI regime shifts forecast station, a campus marketplace stall, a commit-classifier cottage with a wandering cat, an air-traffic control tower for a Wikipedia article on data stream mining, BookScout, live sentiment newsstand, a Mise en Place kitchen with bronze, silver and gold prep bowls on its sign, an NYC collisions intersection, and a loan office with a credit-risk gauge on its roof for a Lending Club default pipeline."></svg></div>
         <div class="key" id="key" role="group" aria-label="Light up buildings by skill"><span class="lbl">Map key: where I used</span></div>
         <div class="kmsg" id="kmsg" aria-live="polite"></div>
       </div>
@@ -380,8 +382,8 @@ function tree(x,y,s=1){
 /* =============== town =============== */
 const parts=[]; // {o:depth, s:svg}
 const add=(o,s)=>parts.push({o:o+OX+OY,s}); const addFlat=(o,s)=>parts.push({o,s});
-const N=20; // ground is N×N tiles. Open plot kept clear for the next project (finance platform): x 10.8–13.8, y 0.6–3.4, between the forecast station and the CBIM lab.
-const OFF={ipo:[1,.5],aci:[2,.4],cbim:[3.2,.6],wiki:[3.9,1.2],book:[.2,1.6],senti:[3.6,2],market:[3.9,2.6],nyc:[1.2,1.8],wish:[.3,3.4],up:[3.6,3.4],commit:[2.4,3.8],mise:[1.2,3.9],lake:[2,2]};
+const N=20; // ground is N×N tiles. The credit-risk loan office (fin) sits between the forecast station and the CBIM lab.
+const OFF={ipo:[1,.5],aci:[2,.4],cbim:[3.2,.6],wiki:[3.9,1.2],book:[.2,1.6],senti:[3.6,2],market:[3.9,2.6],nyc:[1.2,1.8],wish:[.3,3.4],up:[3.6,3.4],commit:[2.4,3.8],mise:[1.2,3.9],fin:[0,0],lake:[2,2]};
 const wrapB=(id,inner,pinXYZ)=>`<g class="bld" id="b-${id}" data-id="${id}" tabindex="0" role="button" aria-label="${esc(IT[id].sh)}: open details"><g class="bodyg">${inner}</g>${pinXYZ?pin(...pinXYZ,IT[id].sh):''}</g>`;
 
 // ground
@@ -432,6 +434,24 @@ let ac=box(6.3,1.4,1.6,1.3,30,colOf('--proj'))+windows(6.3,1.4,1.6,1.3,30,1,0,.5
  ac+=`<polygon points="${pts(up.concat(dn))}" fill="#7fb2ff" opacity=".55"/><polyline points="${pts(ln.map(([y,z])=>S(y,z)))}" fill="none" stroke="var(--art)" stroke-width="2" stroke-linejoin="round"/><path d="M${S(2.03,45)} L${S(2.03,70)}" stroke="#ff6b57" stroke-width="1.6" stroke-dasharray="3 2"/>`;}
 {const [vx,vy]=P(7.6,2.3,34); ac+=`<path d="M${vx} ${vy} v-30" stroke="var(--art)" stroke-width="2.5"/><g class="vane" style="transform-origin:${vx}px ${vy-30}px"><path d="M${vx-14} ${vy-30} h28" stroke="var(--art)" stroke-width="2.5"/><path d="M${vx+14} ${vy-34} l6 4 -6 4z" fill="var(--art)"/><path d="M${vx-16} ${vy-36} l6 6 -6 6 h-4 l6 -6 -6 -6z" fill="#ff6b57" stroke="var(--art)" stroke-width="1"/></g><path d="M${vx-7} ${vy-22} l7 -4 7 4" fill="none" stroke="var(--art)" stroke-width="1.5"/>`;}
 add(6.3+1.4+1.5,wrapB('aci',ac,[7.1,2.05,92])); at();
+
+at(...OFF.fin); // Credit risk pipeline: loan office with a rooftop risk gauge, a vault door and a stack of coins
+{const X=10.85,Y=1.5,W=1.4,D=1.2,H=34;
+let fn=box(X,Y,W,D,H,colOf('--proj'))+box(X-.1,Y-.1,W+.2,D+.2,4,rawCol('#ffe08a','#ffc53d','#e0a100'),H);
+// windows on the east face only; the vault door takes the front
+for(let a=.2;a+.25<=D;a+=.45) fn+=`<polygon class="win" points="${pts([P(X+W,Y+a,12),P(X+W,Y+a+.26,12),P(X+W,Y+a+.26,26),P(X+W,Y+a,26)])}"/>`;
+fn+=`<polygon class="win" points="${pts([P(X+.95,Y+D,12),P(X+1.22,Y+D,12),P(X+1.22,Y+D,26),P(X+.95,Y+D,26)])}"/>`;
+{const [ox,oy]=P(X+.2,Y+D,30); // vault door on the front face (faces +y)
+ fn+=`<g transform="matrix(.894 .447 0 1 ${ox.toFixed(1)} ${oy.toFixed(1)})"><circle cx="17" cy="14" r="12" fill="#c4ccd8" stroke="var(--art)" stroke-width="2"/><circle cx="17" cy="14" r="7.5" fill="none" stroke="var(--art)" stroke-width="1.4"/><path d="M17 6.5 v15 M9.5 14 h15" stroke="var(--art)" stroke-width="1.6"/><circle cx="17" cy="14" r="2.4" fill="var(--art)"/></g>`;}
+// rooftop sign: a risk gauge whose needle keeps scoring applicants
+{const SY=Y+.6, x0=X+.15, x1=X+1.25, z0=H+8, z1=H+42;
+ fn+=`<path d="M${P(x0+.25,SY,H+4)} L${P(x0+.25,SY,z0+2)} M${P(x1-.25,SY,H+4)} L${P(x1-.25,SY,z0+2)}" stroke="var(--art)" stroke-width="3"/>`+poly([P(x0,SY,z0),P(x1,SY,z0),P(x1,SY,z1),P(x0,SY,z1)],'var(--ink)')+poly([P(x0+.06,SY,z0+3),P(x1-.06,SY,z0+3),P(x1-.06,SY,z1-3),P(x0+.06,SY,z1-3)],'#fff');
+ const [ox,oy]=P(x0,SY,z1); const cx=19.7, cy=27, r=14, arc=(a0,a1,c)=>{const q=a=>[cx+r*Math.cos(a*Math.PI/180),cy-r*Math.sin(a*Math.PI/180)]; const [ax,ay]=q(a0),[bx,by]=q(a1); return `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)} A${r} ${r} 0 0 1 ${bx.toFixed(1)} ${by.toFixed(1)}" fill="none" stroke="${c}" stroke-width="5"/>`;};
+ fn+=`<g transform="matrix(.894 .447 0 1 ${ox.toFixed(1)} ${oy.toFixed(1)})">${arc(180,122,'#39d98a')}${arc(118,62,'#ffd23f')}${arc(58,0,'#ff6b57')}`+
+   `<g class="gauge"><circle cx="${cx}" cy="${cy}" r="12" fill="none"/><path d="M${cx} ${cy} L${cx-9} ${cy-7}" stroke="var(--art)" stroke-width="2.2" stroke-linecap="round"/></g><circle cx="${cx}" cy="${cy}" r="2.6" fill="var(--art)"/></g>`;}
+// a stack of coins on the roof
+for(let k=0;k<3;k++){ const z=H+4+k*4.6, [ex,ey]=P(X+1.12,Y+1.0,z+4); fn+=cyl(X+1.12,Y+1.0,8,4,4,rawCol('#ffe08a','#ffc53d','#e0a100'),z,`<ellipse cx="${ex}" cy="${ey}" rx="8" ry="4" fill="none" stroke="var(--art)" stroke-width="1"/>`); }
+add(X+Y+W+1.2,wrapB('fin',fn,[X+.3,Y+.6,H+45]));} at();
 
 at(...OFF.cbim); // CBIM lab: tall lab + robot arm + antenna rings
 let cb=box(11,1.3,2.5,2.5,80,colOf('--cbim'))+windows(11,1.3,2.5,2.5,80,4);
@@ -612,6 +632,9 @@ function dash(id){
      <text x="288" y="22" text-anchor="end" style="font:700 12px var(--disp);fill:var(--ink)">Arrival</text><text x="288" y="92" text-anchor="end" style="font:500 11px var(--sans);fill:var(--ink2)">label in, score the saved guess</text>
     </svg>
     <p class="note" style="margin-top:6px">Example from Grzenda, Gomes &amp; Bifet (2020). The research findings are theirs; my part was explaining them for a general reader, with sources.</p>`;
+  if(id=='fin') return `<div class="kp" style="grid-template-columns:1fr 1fr"><div><b>1.35M</b><span>loans landed and tested</span></div><div><b>32</b><span>dbt models and tests every build</span></div></div>
+    <h3>defaults when approving 70% of applicants</h3><div class="ba"><span>all</span><i style="width:100%;background:var(--line)"></i><em>22.4%</em><span>FICO</span><i style="width:88%;background:#ffd23f"></i><em>19.7%</em><span>model</span><i style="width:75%;background:#39d98a"></i><em>16.9%</em></div>
+    <p class="note" style="margin-top:8px">Loans issued 2016–2018, scored by a model trained only on 2007–2014. "all" is the rate if every applicant is approved.</p><p class="note" style="margin-top:6px">${esc(i.stack)}</p>`;
   if(id=='up') return `<div class="kp"><div><b>20+</b><span>bad records fixed</span></div><div><b>8–10</b><span>ERP tables reconciled</span></div><div><b>−10%</b><span>recurring inconsistencies</span></div></div>
     <h3>recurring inconsistencies, indexed</h3><div class="ba"><span>before</span><i style="width:100%;background:var(--line)"></i><em>100</em><span>after</span><i style="width:90%;background:var(--up)"></i><em>90</em></div>`;
   return `<div class="kp" style="grid-template-columns:1fr 1fr"><div><b>${esc(i.fact[0])}</b><span>${esc(i.fact[1])}</span></div><div><b>${esc(i.fact2[0])}</b><span>${esc(i.fact2[1])}</span></div></div><p class="note" style="margin-top:10px">${esc(i.stack)}</p>`;
