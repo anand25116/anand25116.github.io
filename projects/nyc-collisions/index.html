@@ -16,6 +16,7 @@
   color-scheme:light;
   --bg:#f5f8fc; --panel:#ffffff; --ink:#1f1b2e; --ink2:#55607a; --line:#dde5ef; --grid:#e9eef5;
   --ipo:#3a5bff; --up:#ffb627; --proj:#a58bff;
+  --b-bk:#3a5bff; --b-qn:#14b89a; --b-mn:#ff6b57; --b-bx:#f2a600; --b-si:#a58bff;
   --grass:#bfe6a5; --road:#4a4560; --art:#1f1b2e; --win:#e4f4ff; --cloud:#ffffff; --sky:#dcecff; --wish:#ff6b57; --cbim:#14b89a;
   /* categorical: pedestrians, cyclists, motorists (validated light, all pairs) */
   --s1:#3a5bff; --s2:#ff6b57; --s3:#14b89a;
@@ -24,10 +25,10 @@
   --disp:"Bricolage Grotesque",system-ui,sans-serif; --sans:"Plus Jakarta Sans",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
 }
 @media (prefers-color-scheme:dark){
-  :root:where(:not([data-theme=light])){ color-scheme:dark; --grass:#3d6b4a; --road:#2a3243; --art:#0a111c; --win:#ffcf73; --cloud:#1f3352; --sky:#132a45; --bg:#0b1422; --panel:#13202f; --ink:#eef3fb; --ink2:#9fb0c8; --line:#223349; --grid:#1b2a3d;
+  :root:where(:not([data-theme=light])){ color-scheme:dark; --b-bk:#5f7dff; --b-qn:#10a88c; --b-mn:#f2604c; --b-bx:#d28e05; --b-si:#9887ef; --grass:#3d6b4a; --road:#2a3243; --art:#0a111c; --win:#ffcf73; --cloud:#1f3352; --sky:#132a45; --bg:#0b1422; --panel:#13202f; --ink:#eef3fb; --ink2:#9fb0c8; --line:#223349; --grid:#1b2a3d;
     --s1:#5f7dff; --s2:#f2604c; --s3:#10a88c; --seq0:#182b44; --seq1:#b6d5f8; --hl:#ffffff; }
 }
-:root[data-theme=dark]{ color-scheme:dark; --grass:#3d6b4a; --road:#2a3243; --art:#0a111c; --win:#ffcf73; --cloud:#1f3352; --sky:#132a45; --bg:#0b1422; --panel:#13202f; --ink:#eef3fb; --ink2:#9fb0c8; --line:#223349; --grid:#1b2a3d;
+:root[data-theme=dark]{ color-scheme:dark; --b-bk:#5f7dff; --b-qn:#10a88c; --b-mn:#f2604c; --b-bx:#d28e05; --b-si:#9887ef; --grass:#3d6b4a; --road:#2a3243; --art:#0a111c; --win:#ffcf73; --cloud:#1f3352; --sky:#132a45; --bg:#0b1422; --panel:#13202f; --ink:#eef3fb; --ink2:#9fb0c8; --line:#223349; --grid:#1b2a3d;
   --s1:#5f7dff; --s2:#f2604c; --s3:#10a88c; --seq0:#182b44; --seq1:#b6d5f8; --hl:#ffffff; }
 
 *{box-sizing:border-box;min-width:0}
@@ -56,7 +57,41 @@ header.hero{padding:28px 0 8px}
 @keyframes bob{to{transform:translateY(-6px)}}
 .drift{animation:drift 40s linear infinite}
 @keyframes drift{from{transform:translateX(-60px)}to{transform:translateX(60px)}}
-@media (prefers-reduced-motion:reduce){.flow,.blink,.bob,.drift{animation:none}}
+/* hero: cars drive in, collide, then reset (6 s loop) */
+.carA{animation:carA 6s cubic-bezier(.45,0,.9,.6) infinite}
+.carB{animation:carB 6s cubic-bezier(.45,0,.9,.6) infinite}
+.boom{transform-box:fill-box;transform-origin:center;animation:boom 6s ease-out infinite}
+.jolt{animation:jolt 6s linear infinite}
+@keyframes carA{0%{transform:translate(-110px,-62px);opacity:0}6%{opacity:1}30%{transform:translate(0,0)}84%{transform:translate(0,0);opacity:1}94%,100%{transform:translate(0,0);opacity:0}}
+@keyframes carB{0%{transform:translate(-110px,62px);opacity:0}6%{opacity:1}30%{transform:translate(0,0)}84%{transform:translate(0,0);opacity:1}94%,100%{transform:translate(0,0);opacity:0}}
+@keyframes boom{0%,29%{transform:scale(0);opacity:0}33%{transform:scale(1.5);opacity:1}38%,82%{transform:scale(1);opacity:1}90%,100%{transform:scale(0);opacity:0}}
+@keyframes jolt{0%,30%{transform:none}31%{transform:translate(-2px,1px)}32%{transform:translate(2px,-1px)}33%,100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.flow,.blink,.bob,.drift,.carA,.carB,.boom,.jolt{animation:none}}
+
+/* who gets hurt: 100 people */
+.units{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;max-width:620px;margin:6px 0 4px}
+.units svg{width:100%;height:auto;opacity:0;transform:translateY(-10px) scale(.6);transition:opacity .35s,transform .35s cubic-bezier(.3,1.6,.6,1)}
+.units.go svg{opacity:1;transform:none}
+.uleg{display:flex;flex-wrap:wrap;gap:16px;margin:6px 0 14px;font-size:14px;color:var(--ink2)}
+.uleg b{font:800 22px var(--disp);color:var(--ink);margin-right:4px;font-variant-numeric:tabular-nums}
+.uleg svg{width:18px;height:18px;vertical-align:-3px;margin-right:4px}
+@media (prefers-reduced-motion:reduce){.units svg{transition:none}}
+
+/* boroughs */
+.boro-wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center}
+@media (max-width:900px){.boro-wrap{grid-template-columns:1fr}}
+.bshape{cursor:pointer;transition:transform .3s cubic-bezier(.3,1.5,.6,1),opacity .3s}
+.bshape:hover,.bshape:focus{transform:translateY(-8px)}
+.bshape.on{transform:translateY(-12px)}
+.bshape.off{opacity:.35}
+.bshape:focus{outline:none}
+.blabel{font:800 14px var(--disp)!important;fill:var(--ink)!important;pointer-events:none;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.bsub{font:600 11px var(--mono)!important;fill:var(--ink2)!important;pointer-events:none;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.bstats{display:grid;gap:10px}
+.bstats .big{font:800 44px/1 var(--disp);letter-spacing:-.02em}
+.bstats .row{display:grid;grid-template-columns:120px minmax(0,1fr) 70px;gap:10px;align-items:center;font-size:14px}
+.bstats .row i{display:block;height:12px;border-radius:0 4px 4px 0;background:var(--s1)}
+.bstats .row span:last-child{font:600 13px var(--mono);text-align:right}
 .tag{font:600 13px var(--mono);color:var(--ink2)}
 h1{font:800 clamp(36px,5vw,62px)/1 var(--disp);letter-spacing:-.035em;margin:8px 0 14px}
 h1 .u{background:linear-gradient(transparent 62%,color-mix(in srgb,var(--up) 70%,transparent) 62%)}
@@ -210,6 +245,16 @@ footer{padding:40px 0 60px;color:var(--ink2);font-size:14.5px}
   <section>
     <h2>What the data says</h2>
     <p class="sub">All charts follow the borough filter. Hover or focus any mark for exact values, or open the table under a chart.</p>
+    <div class="card" id="boro-card">
+      <h3>Five boroughs</h3>
+      <p class="take" id="boro-take"></p>
+      <div class="boro-wrap">
+        <div id="boros"></div>
+        <div class="bstats" id="bstats" aria-live="polite"></div>
+      </div>
+      <p class="note" id="boro-note"></p>
+    </div>
+
     <div class="filters">
       <div class="ctl" id="boro-ctl" role="group" aria-label="Borough filter"><span class="lbl">Borough</span></div>
     </div>
@@ -255,6 +300,9 @@ footer{padding:40px 0 60px;color:var(--ink2);font-size:14.5px}
       <h3>Who gets hurt</h3>
       <p class="take" id="who-take"></p>
       <div class="ctl" id="who-ctl" role="group" aria-label="Casualty measure"></div>
+      <div class="uleg" id="units-leg"></div>
+      <div class="units" id="units" role="img"></div>
+      <p class="note" id="units-note" style="margin-bottom:18px"></p>
       <div class="legend" id="who-leg"></div>
       <div id="who"></div>
       <p class="note" id="who-note"></p>
@@ -644,10 +692,11 @@ function drawArt(){
   s+=`<path d="M${tx} ${ty} v-48" stroke="var(--art)" stroke-width="3"/><rect x="${tx-7}" y="${ty-74}" width="14" height="30" rx="5" fill="var(--art)"/><circle cx="${tx}" cy="${ty-66}" r="4" fill="#ff4d4d" class="blink"/><circle cx="${tx}" cy="${ty-53}" r="4" fill="#39d98a"/>`;
   // cars and the bump
   // red car heading along i, blue car along j: they meet at the corner of the crossing
-  s+=box(3.6,4.3,5.0,5.0,12,'var(--wish)')+box(3.95,4.4,4.65,4.9,22,'var(--wish)');
-  s+=box(5.15,4.75,5.85,6.15,12,'#ffd23f')+box(5.25,5.15,5.75,5.8,22,'#ffd23f');
+  // The red car drives in along the street (+i), the yellow one along the avenue (-j): they meet and bump.
+  s+=`<g class="jolt"><g class="carA">`+box(3.6,4.3,5.0,5.0,12,'var(--wish)')+box(3.95,4.4,4.65,4.9,22,'var(--wish)')+`</g>`;
+  s+=`<g class="carB">`+box(5.15,4.75,5.85,6.15,12,'#ffd23f')+box(5.25,5.15,5.75,5.8,22,'#ffd23f')+`</g></g>`;
   const [bx,by]=P(5.05,4.85,30);
-  s+=`<path d="M${bx} ${by-10} l3 7 7 -3 -4 7 7 3 -8 2 2 8 -7 -5 -5 6 -1 -8 -8 -1 6 -5 -4 -7 8 2z" fill="#ffd23f" stroke="var(--art)" stroke-width="1.4"/>`;
+  s+=`<path class="boom" d="M${bx} ${by-10} l3 7 7 -3 -4 7 7 3 -8 2 2 8 -7 -5 -5 6 -1 -8 -8 -1 6 -5 -4 -7 8 2z" fill="#ffd23f" stroke="var(--art)" stroke-width="1.4"/>`;
   // data pipe: crash -> warehouse
   // pipe runs from the crash down the road and into the side of the warehouse
   const [wx0,wy0]=P(8.7,8.7);
@@ -668,8 +717,109 @@ function drawArt(){
 }
 drawArt();
 
+/* ---------- boroughs, drawn from the map grid ---------- */
+const BCOL={BROOKLYN:'--b-bk',QUEENS:'--b-qn',MANHATTAN:'--b-mn',BRONX:'--b-bx','STATEN ISLAND':'--b-si'};
+function boroughs(){
+  const cells=D.gridR, gs=0.005;
+  const lat0=40.49,lat1=40.92,lon0=-74.27,lon1=-73.68,k=Math.cos(40.7*Math.PI/180);
+  const W=620, sc=W/((lon1-lon0)*k)*.82;
+  // tilt the flat map into a pop-up view: rotate, then squash vertically
+  const ang=-18*Math.PI/180, sq=.62, ox=W*.5, oy=40;
+  const raw=(lat,lon)=>[(lon-(lon0+lon1)/2)*k*sc,(((lat0+lat1)/2)-lat)*sc];
+  const T=(lat,lon)=>{ const [x,y]=raw(lat,lon); return [ox+x*Math.cos(ang)-y*Math.sin(ang), oy+150+(x*Math.sin(ang)+y*Math.cos(ang))*sq]; };
+  const H=330, depth=10;
+  const sv=svgRoot(W,H,'Map of the five boroughs built from the crash grid; select one to filter the page');
+  const by={}; cells.forEach(c=>{ (by[c.borough]=by[c.borough]||[]).push(c); });
+  const quad=(c,dy=0)=>{ const a=T(c.lat+gs/2,c.lon-gs/2),b=T(c.lat+gs/2,c.lon+gs/2),d=T(c.lat-gs/2,c.lon+gs/2),e=T(c.lat-gs/2,c.lon-gs/2); return `M${a[0].toFixed(1)},${(a[1]+dy).toFixed(1)}L${b[0].toFixed(1)},${(b[1]+dy).toFixed(1)}L${d[0].toFixed(1)},${(d[1]+dy).toFixed(1)}L${e[0].toFixed(1)},${(e[1]+dy).toFixed(1)}Z`; };
+  if(by.UNKNOWN) el('path',{d:by.UNKNOWN.map(c=>quad(c,depth)).join(''),fill:'var(--line)'},sv);
+  const cyOf=n=>by[n].reduce((s,c)=>s+T(c.lat,c.lon)[1],0)/by[n].length;
+  const order=Object.keys(BCOL).filter(n=>by[n]).sort((a,b)=>cyOf(a)-cyOf(b));
+  const labels=[];
+  order.forEach(name=>{
+    const list=by[name];
+    const g=el('g',{class:'bshape','data-b':name,tabindex:0,role:'button','aria-label':'Filter to '+title(name)},sv);
+    el('path',{d:list.map(c=>quad(c,depth)).join(''),fill:`color-mix(in srgb,var(${BCOL[name]}) 55%,#000)`},g);
+    el('path',{d:list.map(c=>quad(c)).join(''),fill:`var(${BCOL[name]})`,stroke:`var(${BCOL[name]})`,'stroke-width':.6},g);
+    const pts=list.map(c=>T(c.lat,c.lon)); const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length, cy=pts.reduce((s,p)=>s+p[1],0)/pts.length;
+    labels.push({name,cx,cy});
+    const pick=()=>{ boro=(boro===name?'ALL':name); boroCtl(); renderAll(); };
+    g.addEventListener('click',pick); g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(); }});
+    g.addEventListener('pointerenter',()=>boroStats(name)); g.addEventListener('focus',()=>boroStats(name));
+    g.addEventListener('pointerleave',()=>boroStats(boro)); g.addEventListener('blur',()=>boroStats(boro));
+  });
+  const off={MANHATTAN:[-40,-4],'STATEN ISLAND':[0,4],BRONX:[0,-8]};
+  labels.forEach(({name,cx,cy})=>{ const [dx,dy]=off[name]||[0,0];
+    txt(sv,cx+dx,cy+dy-4,title(name),{class:'blabel','text-anchor':'middle'});
+    txt(sv,cx+dx,cy+dy+11,fmt(boroTotals(name).crashes)+' crashes',{class:'bsub','text-anchor':'middle'}); });
+  $('boros').replaceChildren(sv);
+  sv.querySelectorAll('.bshape').forEach(g=>{ g.classList.toggle('on',g.dataset.b===boro); g.classList.toggle('off',boro!=='ALL'&&g.dataset.b!==boro); });
+  boroStats(boro);
+  const tot=Object.keys(BCOL).map(n=>[n,boroTotals(n)]);
+  const worst=[...tot].sort((a,b)=>b[1].crashes-a[1].crashes)[0];
+  const ped=[...tot].sort((a,b)=>pct(b[1].ped,b[1].ped+b[1].cyc+b[1].mot)-pct(a[1].ped,a[1].ped+a[1].cyc+a[1].mot))[0];
+  $('boro-take').textContent=`${title(worst[0])} has the most crashes, but ${title(ped[0])} has the highest share of pedestrians among the people hurt: ${fp(pct(ped[1].ped,ped[1].ped+ped[1].cyc+ped[1].mot),0)}.`;
+  $('boro-note').textContent=`Drawn from the pipeline's ~500 m crash grid, each square coloured by the borough most of its crashes report. Grey squares are mostly crashes with no borough recorded (${fp(pct(D.meta.missing_borough,D.meta.rows_in_silver),0)} of all crashes). Pick a borough to filter everything below.`;
+}
+function boroTotals(name){
+  const t={crashes:0,inj:0,killed:0,ped:0,cyc:0,mot:0};
+  D.monthlyR.forEach(r=>{ if(name!=='ALL'&&r.borough!==name) return; t.crashes+=r.crashes; t.inj+=r.persons_injured; t.killed+=r.persons_killed; t.ped+=r.pedestrians_injured; t.cyc+=r.cyclists_injured; t.mot+=r.motorists_injured; });
+  return t;
+}
+function boroStats(name){
+  const t=boroTotals(name), box=$('bstats'); box.replaceChildren();
+  const h=document.createElement('h3'); h.textContent=name==='ALL'?'All of New York City':title(name);
+  const big=document.createElement('div'); big.className='big'; big.textContent=fmt(t.crashes);
+  const sub=document.createElement('div'); sub.style.color='var(--ink2)'; sub.textContent=`crashes · ${fmt(t.inj)} injured · ${fmt(t.killed)} killed`;
+  box.append(h,big,sub);
+  const hurt=t.ped+t.cyc+t.mot, sh=share100({ped:t.ped,cyc:t.cyc,mot:t.mot});
+  [['Pedestrians',t.ped,'--s1','ped'],['Cyclists',t.cyc,'--s2','cyc'],['Motorists',t.mot,'--s3','mot']].forEach(([l,v,c,key])=>{
+    const r=document.createElement('div'); r.className='row';
+    const a=document.createElement('span'); a.textContent=l;
+    const bar=document.createElement('span'); const i=document.createElement('i'); i.style.width=pct(v,hurt)+'%'; i.style.background=`var(${c})`; bar.appendChild(i);
+    const n=document.createElement('span'); n.textContent=sh[key]+'%';
+    r.append(a,bar,n); box.appendChild(r);
+  });
+  const note=document.createElement('p'); note.className='note'; note.textContent='Share of people injured, by how they were travelling. Hover a borough to compare.'; box.appendChild(note);
+}
+
+/* ---------- who gets hurt: 100 people ---------- */
+// Largest-remainder rounding, so the shares always add up to exactly 100.
+function share100(t){
+  const total=Object.values(t).reduce((a,b)=>a+b,0)||1;
+  const ex=Object.entries(t).map(([k,v])=>[k,100*v/total]);
+  const n=Object.fromEntries(ex.map(([k,v])=>[k,Math.floor(v)]));
+  let left=100-Object.values(n).reduce((a,b)=>a+b,0);
+  ex.sort((a,b)=>(b[1]%1)-(a[1]%1)).forEach(([k])=>{ if(left>0){ n[k]++; left--; } });
+  return n;
+}
+const GLYPH={
+  pedestrians:'<circle cx="12" cy="4.5" r="3"/><path d="M12 8.5 v7 l-3 6.5 M12 15.5 l3.5 6 M12 10 l4 3.5 M12 10 l-4 3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  cyclists:'<circle cx="6" cy="16" r="4.5" fill="none" stroke-width="2.2"/><circle cx="18" cy="16" r="4.5" fill="none" stroke-width="2.2"/><path d="M6 16 l5 -7 h5 l2 7 M11 9 l-2 -3" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="4" r="2.4"/>',
+  motorists:'<path d="M3 15 l2.5 -6 h13 l2.5 6 v4 h-18z"/><circle cx="7.5" cy="19.5" r="2.4"/><circle cx="16.5" cy="19.5" r="2.4"/>'
+};
+function glyph(kind,color,sz=24,delay){ return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true" style="fill:${color};stroke:${color}${delay!=null?`;transition-delay:${delay}ms`:''}">${GLYPH[kind]}</svg>`; }
+let unitsTimer=0, unitsSeen=false, unitsPending=null;
+function units(){
+  const sfx=state.who==='injured'?'injured':'killed';
+  const t={pedestrians:0,cyclists:0,motorists:0};
+  D.monthlyR.filter(inBoro).forEach(r=>{ for(const k in t) t[k]+=r[`${k}_${sfx}`]; });
+  const n=share100(t);
+  const C={pedestrians:'var(--s1)',cyclists:'var(--s2)',motorists:'var(--s3)'};
+  const box=$('units'); box.classList.remove('go');
+  const seq=[]; ['pedestrians','cyclists','motorists'].forEach(k=>{ for(let i=0;i<n[k];i++) seq.push(k); });
+  box.innerHTML=seq.map((k,i)=>glyph(k,C[k],24,i*12)).join('');
+  box.setAttribute('aria-label',`Out of every 100 people ${sfx}: ${n.pedestrians} pedestrians, ${n.cyclists} cyclists, ${n.motorists} motorists`);
+  const leg=$('units-leg'); leg.replaceChildren();
+  ['pedestrians','cyclists','motorists'].forEach(k=>{ const sp=document.createElement('span'); sp.innerHTML=glyph(k,C[k],18); const b=document.createElement('b'); b.textContent=n[k]; sp.append(b,k); leg.appendChild(sp); });
+  $('units-note').textContent=`Out of every 100 people ${sfx} in ${boroLabel()} since 2018. Each figure is one person in a hundred.`;
+  clearTimeout(unitsTimer);
+  const go=()=>{ void box.offsetWidth; unitsTimer=setTimeout(()=>box.classList.add('go'),30); };
+  if(unitsSeen) go(); else unitsPending=go;
+}
+new IntersectionObserver((es,ob)=>{ es.forEach(e=>{ if(e.isIntersecting){ unitsSeen=true; if(unitsPending){ unitsPending(); unitsPending=null; } ob.disconnect(); } }); },{threshold:.3}).observe(document.getElementById('units'));
+
 /* ---------- wiring ---------- */
-function renderAll(){ trend(); heat(); map(); factors(); who(); }
+function renderAll(){ boroughs(); trend(); heat(); map(); factors(); who(); units(); }
 function boroCtl(){
   const box=$('boro-ctl'); box.querySelectorAll('button').forEach(b=>b.remove());
   BOROS.forEach(b=>{ const btn=document.createElement('button'); btn.type='button'; btn.className='seg'; btn.textContent=b==='ALL'?'All NYC':title(b); btn.setAttribute('aria-pressed',boro===b);
@@ -688,7 +838,7 @@ load().then(d=>{
   segs('heat-ctl',[['crashes','Crashes'],['rate','Share with an injury']],'heat',heat);
   segs('map-ctl',[['crashes','Crashes'],['vru','Pedestrians & cyclists hurt']],'map',map);
   segs('fac-ctl',[['crashes','Most common'],['rate','Most likely to injure']],'fac',factors);
-  segs('who-ctl',[['injured','Injured'],['killed','Killed']],'who',who);
+  segs('who-ctl',[['injured','Injured'],['killed','Killed']],'who',()=>{ who(); units(); });
   renderAll();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',renderAll);
 }).catch(()=>{ $('err').style.display='block'; });
