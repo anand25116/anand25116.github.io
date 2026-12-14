@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NYC collisions pipeline · Anand Patel</title>
+<meta name="description" content="An incremental, tested data pipeline over every NYC motor vehicle crash since 2018: NYC Open Data to DuckDB and dbt, refreshed weekly, with interactive charts built from its output.">
+<meta property="og:title" content="NYC collisions pipeline · Anand Patel">
+<meta property="og:description" content="A million NYC crashes, an incremental pipeline, dbt tests on every run, and the charts it feeds.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>try{const t=localStorage.getItem('town-theme'); if(t) document.documentElement.dataset.theme=t;}catch(e){}</script>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f5f8fc; --panel:#ffffff; --ink:#1f1b2e; --ink2:#55607a; --line:#dde5ef; --grid:#e9eef5;
+  --ipo:#3a5bff; --up:#ffb627; --proj:#a58bff;
+  /* categorical: pedestrians, cyclists, motorists (validated light, all pairs) */
+  --s1:#3a5bff; --s2:#ff6b57; --s3:#14b89a;
+  /* sequential blue ramp ends */
+  --seq0:#eaf3fe; --seq1:#0e3d7e; --hl:#1f1b2e;
+  --disp:"Bricolage Grotesque",system-ui,sans-serif; --sans:"Plus Jakarta Sans",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme=light])){ color-scheme:dark; --bg:#0b1422; --panel:#13202f; --ink:#eef3fb; --ink2:#9fb0c8; --line:#223349; --grid:#1b2a3d;
+    --s1:#5f7dff; --s2:#f2604c; --s3:#10a88c; --seq0:#182b44; --seq1:#b6d5f8; --hl:#ffffff; }
+}
+:root[data-theme=dark]{ color-scheme:dark; --bg:#0b1422; --panel:#13202f; --ink:#eef3fb; --ink2:#9fb0c8; --line:#223349; --grid:#1b2a3d;
+  --s1:#5f7dff; --s2:#f2604c; --s3:#10a88c; --seq0:#182b44; --seq1:#b6d5f8; --hl:#ffffff; }
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16.5px/1.6 var(--sans)}
+a{color:inherit;text-underline-offset:3px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--ipo);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 0}
+.logo{font:800 22px var(--disp);text-decoration:none;letter-spacing:-.02em}
+.pill{font:600 14px var(--sans);text-decoration:none;padding:8px 14px;border-radius:99px;border:2px solid var(--ink);background:var(--panel);display:inline-flex;gap:6px;align-items:center;min-height:40px}
+.pill:hover{background:var(--up);color:#1f1b2e}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+
+header.hero{padding:28px 0 8px}
+.tag{font:600 13px var(--mono);color:var(--ink2)}
+h1{font:800 clamp(36px,5vw,62px)/1 var(--disp);letter-spacing:-.035em;margin:8px 0 14px}
+h1 .u{background:linear-gradient(transparent 62%,color-mix(in srgb,var(--up) 70%,transparent) 62%)}
+.lede{font-size:19px;color:var(--ink2);max-width:62ch;margin:0 0 22px}
+.lede b{color:var(--ink)}
+h2{font:800 30px/1.05 var(--disp);letter-spacing:-.02em;margin:0 0 6px}
+h3{font:700 13px var(--mono);color:var(--ink2);margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em}
+section{padding:34px 0 6px}
+.sub{color:var(--ink2);margin:0 0 18px;max-width:70ch}
+
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kp div{background:var(--panel);border:2px solid var(--ink);border-radius:16px;padding:14px 14px 12px;box-shadow:4px 4px 0 var(--ink)}
+.kp b{display:block;font:800 34px/1 var(--disp);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kp span{font-size:13.5px;color:var(--ink2);line-height:1.3;display:block;margin-top:6px}
+.fresh{font:400 13px var(--mono);color:var(--ink2);margin-top:14px}
+.fresh i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#14b89a;margin-right:6px;vertical-align:1px}
+
+.card{background:var(--panel);border:2px solid var(--ink);border-radius:20px;padding:20px;box-shadow:6px 6px 0 var(--ink);margin-bottom:22px;position:relative}
+.card.dim{opacity:.55;transition:opacity .2s}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media (max-width:900px){.row2{grid-template-columns:1fr}}
+.take{font:700 19px/1.3 var(--disp);margin:0 0 4px;letter-spacing:-.01em}
+.note{font:400 12.5px var(--mono);color:var(--ink2);margin:8px 0 0}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+.seg{font:600 13.5px var(--sans);min-height:36px;padding:0 13px;border-radius:99px;border:2px solid var(--ink);background:var(--panel)}
+.seg[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.seg:hover:not([aria-pressed=true]){background:color-mix(in srgb,var(--up) 40%,var(--panel))}
+.filters{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);padding:12px 0;margin-bottom:12px;border-bottom:2px solid var(--line)}
+.filters .ctl{margin:0;align-items:center}
+.filters .lbl{font:700 14px var(--disp);margin-right:6px}
+
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:var(--mono);font-size:11px;fill:var(--ink2)}
+.ax line,.ax path{stroke:var(--line)}
+.gl{stroke:var(--grid);stroke-width:1}
+.crosshair{stroke:var(--ink2);stroke-width:1;stroke-dasharray:3 3;pointer-events:none}
+.cell:hover,.cell.hov{stroke:var(--hl);stroke-width:1.5}
+.bar-row:hover rect.bar,.bar-row:focus rect.bar{filter:brightness(1.12)}
+.vlabel{fill:var(--ink);font-weight:600}
+
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--panel);color:var(--ink);border:2px solid var(--ink);border-radius:12px;padding:8px 11px;font:400 13px/1.45 var(--sans);box-shadow:3px 3px 0 var(--ink);opacity:0;transition:opacity .1s;max-width:260px}
+#tip.on{opacity:1}
+#tip .t{font:600 12px var(--mono);color:var(--ink2);display:block;margin-bottom:2px}
+#tip .r{display:flex;align-items:center;gap:7px}
+#tip .r b{font-variant-numeric:tabular-nums}
+#tip .k{width:14px;height:3px;border-radius:2px;display:inline-block}
+#tip .r span{color:var(--ink2)}
+
+details.tbl{margin-top:12px}
+details.tbl summary{font:600 13px var(--mono);color:var(--ink2);cursor:pointer}
+details.tbl .tw{max-height:300px;overflow:auto;margin-top:8px;border:1.5px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font:400 13px var(--mono)}
+th,td{padding:5px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{position:sticky;top:0;background:var(--panel);color:var(--ink2);font-weight:600}
+
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;color:var(--ink2);margin:4px 0 6px}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:4px}
+.ramp{display:flex;align-items:center;gap:8px;font:400 12px var(--mono);color:var(--ink2);margin-top:8px}
+.ramp span.g{display:inline-block;width:120px;height:10px;border-radius:3px;background:linear-gradient(90deg,var(--seq0),var(--seq1))}
+
+/* architecture */
+.arch{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:stretch}
+@media (max-width:900px){.arch{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stage{border:2px solid var(--ink);border-radius:14px;padding:12px;background:var(--panel);position:relative;text-align:left;display:flex;flex-direction:column;gap:4px}
+.stage:hover,.stage[aria-pressed=true]{box-shadow:4px 4px 0 var(--ink);transform:translate(-2px,-2px)}
+.stage .lay{font:600 11.5px var(--mono);color:var(--ink2);text-transform:uppercase}
+.stage b{font:800 17px/1.1 var(--disp)}
+.stage em{font:600 13px var(--mono);font-style:normal;color:var(--ink);margin-top:auto}
+.stage.br{border-top:8px solid #c98a4b}.stage.sv{border-top:8px solid #c4ccd8}.stage.gd{border-top:8px solid #ffc53d}
+.stage.src{border-top:8px solid var(--proj)}.stage.ex{border-top:8px solid var(--s3)}.stage.pg{border-top:8px solid var(--ipo)}
+.detail{margin-top:14px;border:2px dashed var(--line);border-radius:14px;padding:14px 16px;min-height:96px}
+.detail p{margin:0 0 6px}
+.detail code{font:400 13px var(--mono);background:color-mix(in srgb,var(--line) 60%,transparent);padding:1px 5px;border-radius:5px}
+
+.funnel{display:grid;gap:8px}
+.fr{display:grid;grid-template-columns:210px minmax(0,1fr) 110px;gap:12px;align-items:center;font-size:14.5px}
+@media (max-width:640px){.fr{grid-template-columns:1fr 90px}.fr .fb{grid-column:1/-1;order:3}}
+.fb{height:20px;background:color-mix(in srgb,var(--line) 70%,transparent);border-radius:4px;overflow:hidden}
+.fb i{display:block;height:100%;background:var(--s1);border-radius:0 4px 4px 0}
+.fr .n{font:600 13.5px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.tests{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tests span{font:400 12px var(--mono);border:1.5px solid var(--line);border-radius:99px;padding:3px 9px}
+.tests span::before{content:"✓ ";color:#14b89a;font-weight:700}
+.status{display:inline-flex;gap:8px;align-items:center;font:600 14px var(--sans)}
+.status b{font:800 26px var(--disp)}
+
+footer{padding:40px 0 60px;color:var(--ink2);font-size:14.5px}
+.err{border:2px solid #ec4647;border-radius:14px;padding:14px;margin:20px 0;display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="tip" role="status" aria-live="polite"></div>
+<div class="wrap">
+  <div class="top">
+    <a class="logo" href="../../">Anand Patel</a>
+    <div class="pills">
+      <a class="pill" href="../../">← back to the town</a>
+      <a class="pill" href="https://github.com/anand25116/NYC-collisions">Code on GitHub ↗</a>
+    </div>
+  </div>
+
+  <header class="hero">
+    <span class="tag">project · data pipeline · Python, SQL, dbt, DuckDB, GitHub Actions</span>
+    <h1>Every NYC car crash since 2018, <span class="u">through a pipeline</span></h1>
+    <p class="lede">New York publishes every police-reported crash, but the raw feed is messy: crashes get amended weeks later, thousands sit at latitude 0, and a fifth have no recorded cause. I built an <b>incremental pipeline</b> that pulls it weekly, cleans it in <b>dbt</b>, <b>tests every run</b>, and publishes the aggregates this page draws. Every number below comes from that pipeline's latest run.</p>
+    <div class="kp" id="kpis" aria-live="polite">
+      <div><b id="k-crashes">–</b><span>crashes processed</span></div>
+      <div><b id="k-inj">–</b><span>people injured</span></div>
+      <div><b id="k-killed">–</b><span>people killed</span></div>
+      <div><b id="k-tests">–</b><span>data tests passing on the last run</span></div>
+    </div>
+    <p class="fresh" id="fresh"></p>
+    <div class="err" id="err">The pipeline output could not be loaded. Try again in a moment, or see the code on GitHub.</div>
+  </header>
+
+  <section id="arch-sec">
+    <h2>How the data gets here</h2>
+    <p class="sub">Medallion layers in a DuckDB warehouse, orchestrated by a weekly GitHub Actions job. Pick a stage to see what it does and what it did on the last run.</p>
+    <div class="arch" id="arch" role="group" aria-label="Pipeline stages"></div>
+    <div class="detail" id="arch-detail" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <h2>What cleaning actually did</h2>
+    <p class="sub">The part of data work people skip. These are the rows the pipeline had to deduplicate, repair or label on the way from raw to gold.</p>
+    <div class="card">
+      <div class="funnel" id="funnel"></div>
+      <p class="note" id="funnel-note"></p>
+      <div class="row2" style="margin-top:18px">
+        <div>
+          <h3>Data tests</h3>
+          <div class="status" id="test-status"></div>
+          <div class="tests" id="test-list"></div>
+        </div>
+        <div>
+          <h3>Recent ingest runs</h3>
+          <div class="tw" style="border:0"><table id="runs"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What the data says</h2>
+    <p class="sub">All charts follow the borough filter. Hover or focus any mark for exact values, or open the table under a chart.</p>
+    <div class="filters">
+      <div class="ctl" id="boro-ctl" role="group" aria-label="Borough filter"><span class="lbl">Borough</span></div>
+    </div>
+
+    <div class="card" id="trend-card">
+      <h3>Crashes over time</h3>
+      <p class="take" id="trend-take"></p>
+      <div class="ctl" id="trend-ctl" role="group" aria-label="Trend measure"></div>
+      <div id="trend"></div>
+      <p class="note" id="trend-note"></p>
+      <details class="tbl"><summary>Show data as table</summary><div class="tw"><table id="trend-tbl"></table></div></details>
+    </div>
+
+    <div class="card" id="heat-card">
+      <h3>When crashes happen</h3>
+      <p class="take" id="heat-take"></p>
+      <div class="ctl" id="heat-ctl" role="group" aria-label="Heatmap measure"></div>
+      <div id="heat"></div>
+      <div class="ramp"><span id="heat-lo"></span><span class="g"></span><span id="heat-hi"></span></div>
+      <details class="tbl"><summary>Show data as table</summary><div class="tw"><table id="heat-tbl"></table></div></details>
+    </div>
+
+    <div class="row2">
+      <div class="card" id="map-card">
+        <h3>Where crashes happen</h3>
+        <p class="take" id="map-take"></p>
+        <div class="ctl" id="map-ctl" role="group" aria-label="Map measure"></div>
+        <div id="map"></div>
+        <div class="ramp"><span id="map-lo"></span><span class="g"></span><span id="map-hi"></span></div>
+        <p class="note">Each square is about 500 m, shaded by its rank among all squares. Hover for counts. Crashes without usable coordinates are left out.</p>
+      </div>
+      <div class="card" id="fac-card">
+        <h3>Why crashes happen</h3>
+        <p class="take" id="fac-take"></p>
+        <div class="ctl" id="fac-ctl" role="group" aria-label="Factor sort"></div>
+        <div id="fac"></div>
+        <p class="note" id="fac-note"></p>
+        <details class="tbl"><summary>Show data as table</summary><div class="tw"><table id="fac-tbl"></table></div></details>
+      </div>
+    </div>
+
+    <div class="card" id="who-card">
+      <h3>Who gets hurt</h3>
+      <p class="take" id="who-take"></p>
+      <div class="ctl" id="who-ctl" role="group" aria-label="Casualty measure"></div>
+      <div class="legend" id="who-leg"></div>
+      <div id="who"></div>
+      <p class="note" id="who-note"></p>
+      <details class="tbl"><summary>Show data as table</summary><div class="tw"><table id="who-tbl"></table></div></details>
+    </div>
+  </section>
+
+  <section>
+    <h2>Why it's built this way</h2>
+    <div class="row2">
+      <div class="card"><h3>Incremental, not full reloads</h3><p>The first run pulls everything since 2018. After that, each run only asks for crashes on or after the last date it saw, minus 30 days. The lookback is there because NYPD adds and amends crashes after the fact; re-reading recent days and keeping the latest copy per <code>collision_id</code> picks those changes up without reloading a million rows.</p></div>
+      <div class="card"><h3>Raw is kept raw</h3><p>Bronze stores every column as text, exactly as the API returned it, plus the run id and load time. All typing and cleaning lives in one dbt model, so if a rule turns out to be wrong I fix the SQL and rebuild instead of re-downloading.</p></div>
+      <div class="card"><h3>Tests gate the page</h3><p><code>dbt build</code> runs the models and the tests together. If a key goes non-unique, a borough name changes, or a mart stops adding up to the fact table, the run fails and this page keeps showing the last good data.</p></div>
+      <div class="card"><h3>The page only sees aggregates</h3><p>The export step writes the marts, the row counts at each layer and the test results into one small JSON file. The charts on this page read that file directly from the repository, so there is no hand-copied number anywhere.</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <p id="src"></p>
+    <p><a href="https://github.com/anand25116/NYC-collisions">Pipeline code on GitHub</a> · <a href="../../">Back to the town</a></p>
+  </footer>
+</div>
+
+<script>
+const SOURCES=['https://raw.githubusercontent.com/anand25116/NYC-collisions/main/site_data/nyc_collisions.json','data/nyc_collisions.json'];
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const BOROS=['ALL','BROOKLYN','QUEENS','MANHATTAN','BRONX','STATEN ISLAND'];
+const DOW=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const fmt=n=>n==null?'–':Math.round(n).toLocaleString('en-US');
+const pct=(a,b)=>b?(100*a/b):0;
+const fp=(x,d=1)=>x.toFixed(d)+'%';
+const title=s=>s.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
+const hr=h=>h==0?'12 AM':h<12?h+' AM':h==12?'12 PM':(h-12)+' PM';
+const mon=m=>new Date(m+'T00:00:00').toLocaleDateString('en-US',{month:'short',year:'numeric'});
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+let D=null, boro='ALL';
+const state={trend:'crashes',heat:'crashes',map:'crashes',fac:'crashes',who:'injured'};
+
+function rows(t){ const c=t.columns; return t.rows.map(r=>Object.fromEntries(c.map((k,i)=>[k,r[i]]))); }
+function el(tag,attrs={},parent){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function svgRoot(w,h,label){ const s=el('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':label}); return s; }
+function txt(parent,x,y,s,attrs={}){ const t=el('text',{x,y,...attrs},parent); t.textContent=s; return t; }
+
+/* ---------- colour ---------- */
+function hex2rgb(h){ h=h.replace('#',''); return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)); }
+function mix(a,b,t){ const A=hex2rgb(a),B=hex2rgb(b); return 'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')'; }
+function seq(t){ return mix(css('--seq0'),css('--seq1'),Math.max(0,Math.min(1,t))); }
+
+/* ---------- tooltip ---------- */
+const tip=$('tip');
+function showTip(ev,head,lines){
+  tip.replaceChildren();
+  const t=document.createElement('span'); t.className='t'; t.textContent=head; tip.appendChild(t);
+  for(const [val,label,color] of lines){
+    const r=document.createElement('div'); r.className='r';
+    if(color){ const k=document.createElement('i'); k.className='k'; k.style.background=color; r.appendChild(k); }
+    const b=document.createElement('b'); b.textContent=val; r.appendChild(b);
+    const s=document.createElement('span'); s.textContent=label; r.appendChild(s);
+    tip.appendChild(r);
+  }
+  tip.classList.add('on');
+  let x,y;
+  if(ev.clientX!=null && ev.type!=='focus'){ x=ev.clientX; y=ev.clientY; }
+  else { const bb=ev.target.getBoundingClientRect(); x=bb.left+bb.width/2; y=bb.top; }
+  const w=tip.offsetWidth,h=tip.offsetHeight;
+  tip.style.left=Math.min(window.innerWidth-w-8,Math.max(8,x+14))+'px';
+  tip.style.top=Math.max(8,(y-h-14<8?y+18:y-h-14))+'px';
+}
+function hideTip(){ tip.classList.remove('on'); }
+
+function segs(id,opts,key,render){
+  const box=$(id); box.replaceChildren();
+  for(const [v,label] of opts){
+    const b=document.createElement('button'); b.type='button'; b.className='seg'; b.textContent=label;
+    b.setAttribute('aria-pressed',state[key]===v); b.onclick=()=>{ state[key]=v; segs(id,opts,key,render); render(); };
+    box.appendChild(b);
+  }
+}
+function table(id,head,body){
+  const t=$(id); t.replaceChildren();
+  const tr=document.createElement('tr'); head.forEach(h=>{const th=document.createElement('th'); th.textContent=h; tr.appendChild(th);});
+  const th=document.createElement('thead'); th.appendChild(tr); t.appendChild(th);
+  const tb=document.createElement('tbody');
+  body.forEach(r=>{const row=document.createElement('tr'); r.forEach(c=>{const td=document.createElement('td'); td.textContent=c; row.appendChild(td);}); tb.appendChild(row);});
+  t.appendChild(tb);
+}
+const inBoro=r=>boro==='ALL'||r.borough===boro;
+const boroLabel=()=>boro==='ALL'?'New York City':title(boro);
+
+/* ---------- header ---------- */
+function header(){
+  const m=D.meta;
+  const inj=D.monthlyR.reduce((a,r)=>a+r.persons_injured,0), kil=D.monthlyR.reduce((a,r)=>a+r.persons_killed,0);
+  countTo($('k-crashes'),m.rows_in_silver); countTo($('k-inj'),inj); countTo($('k-killed'),kil);
+  const t=m.tests||{}; $('k-tests').textContent=t.total?`${(t.pass||0)+(t.warn||0)}/${t.total}`:'–';
+  const gen=new Date(m.generated_at);
+  $('fresh').innerHTML='';
+  const i=document.createElement('i'); $('fresh').appendChild(i);
+  $('fresh').append(`Crashes from ${new Date(m.first_crash_date+'T00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})} to ${new Date(m.last_crash_date+'T00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}. Pipeline last ran ${gen.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}, refreshes every Monday.`);
+  $('src').textContent='Source: '+m.source+'. Crashes are reported when someone is hurt or damage is over $1,000; contributing factors are the reporting officer\'s judgement.';
+}
+function countTo(e,N){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ e.textContent=fmt(N); return; }
+  const t0=performance.now(); const st=t=>{ const k=Math.min(1,(t-t0)/900),q=1-Math.pow(1-k,3); e.textContent=fmt(N*q); if(k<1) requestAnimationFrame(st); }; requestAnimationFrame(st);
+}
+
+/* ---------- architecture ---------- */
+function arch(){
+  const m=D.meta, runs=m.runs||[], last=runs[runs.length-1]||{};
+  const located=m.rows_in_silver-m.missing_location;
+  const S=[
+    ['src','source','NYC Open Data API',`${fmt(last.rows||0)} rows last run`,
+      [`The NYPD's Motor Vehicle Collisions dataset (<code>h9gi-nx95</code>) on the Socrata SODA API.`,
+       `The ingest asks for <code>crash_date ≥ watermark − 30 days</code>, ordered by <code>collision_id</code> so paging is stable, 50,000 rows per page, with retries and exponential backoff.`,
+       last.since?`Last run requested crashes since <b>${last.since}</b> and got <b>${fmt(last.rows)}</b> rows in ${last.pages} pages.`:'']],
+    ['br','bronze','Raw parquet',`${fmt(m.rows_in_bronze)} rows`,
+      [`Every page lands as parquet with all columns kept as text, plus <code>_run_id</code> and <code>_ingested_at</code>. Nothing is overwritten, so any run can be replayed.`,
+       `${fmt(m.ingest_runs)} ingest runs are stored. Bronze is cached between GitHub Actions runs, so the weekly job only downloads new days.`]],
+    ['sv','silver','stg_crashes',`${fmt(m.rows_in_silver)} rows`,
+      [`One dbt model does all the cleaning: keep the latest copy per <code>collision_id</code> (${fmt(m.duplicates_removed)} older copies dropped), cast types, null coordinates outside the NYC bounding box (${fmt(m.bad_coordinates)} rows, mostly <code>0,0</code>), label ${fmt(m.missing_factor)} crashes with no recorded cause as "Not recorded", and merge misspelled factors.`]],
+    ['gd','gold','fct_crashes + 5 marts',`${fmt(located)} mapped`,
+      [`<code>fct_crashes</code> is the trusted fact table. Marts aggregate it by month and borough, by hour and weekday, by contributing factor, and onto a ~500 m map grid.`,
+       `A reconciliation test checks every mart adds up to the fact table, so an aggregation can't silently drop or double rows.`]],
+    ['ex','export','JSON for this page',`${(m.tests||{}).total||0} tests ran`,
+      [`<code>dbt build</code> runs models and tests together, then the export writes the marts, layer row counts and test results to <code>site_data/nyc_collisions.json</code>.`,
+       `GitHub Actions commits that file every Monday. A failed test stops the run before export.`]],
+    ['pg','serve','This page','live from GitHub',
+      [`This page fetches the JSON straight from the repository and draws every chart in plain SVG. No numbers are typed in by hand.`]],
+  ];
+  const box=$('arch'); box.replaceChildren();
+  S.forEach(([cls,lay,name,count,detail],i)=>{
+    const b=document.createElement('button'); b.type='button'; b.className='stage '+cls; b.setAttribute('aria-pressed',i===0);
+    const l=document.createElement('span'); l.className='lay'; l.textContent=(i+1)+' · '+lay;
+    const n=document.createElement('b'); n.textContent=name;
+    const c=document.createElement('em'); c.textContent=count;
+    b.append(l,n,c);
+    const pick=()=>{ box.querySelectorAll('.stage').forEach(s=>s.setAttribute('aria-pressed','false')); b.setAttribute('aria-pressed','true'); $('arch-detail').innerHTML=detail.filter(Boolean).map(p=>`<p>${p}</p>`).join(''); };
+    b.onclick=pick; b.onmouseenter=pick; b.onfocus=pick;
+    box.appendChild(b); if(i===0) pick();
+  });
+}
+
+/* ---------- funnel + tests ---------- */
+function quality(){
+  const m=D.meta, base=m.rows_in_bronze;
+  const R=[
+    ['Rows landed in bronze',m.rows_in_bronze,'all runs, all pages'],
+    ['Older copies removed',m.duplicates_removed,'re-read by the lookback, latest kept'],
+    ['Unique crashes in silver',m.rows_in_silver,'one row per collision_id'],
+    ['No usable location',m.missing_location,`incl. ${fmt(m.bad_coordinates)} outside NYC`],
+    ['No borough recorded',m.missing_borough,'kept, shown as Unknown'],
+    ['No cause recorded',m.missing_factor,'"Unspecified" in the source'],
+    ['No crash time',m.missing_time,'left out of the heatmap'],
+  ];
+  const f=$('funnel'); f.replaceChildren();
+  R.forEach(([label,n,why])=>{
+    const r=document.createElement('div'); r.className='fr';
+    const a=document.createElement('div'); a.textContent=label;
+    const s=document.createElement('small'); s.style.cssText='display:block;color:var(--ink2);font-size:12.5px'; s.textContent=why; a.appendChild(s);
+    const bar=document.createElement('div'); bar.className='fb'; const i=document.createElement('i'); i.style.width=Math.max(.4,pct(n,base))+'%'; bar.appendChild(i);
+    const v=document.createElement('div'); v.className='n'; v.textContent=fmt(n); v.title=fp(pct(n,base))+' of bronze rows';
+    r.append(a,bar,v); f.appendChild(r);
+  });
+  $('funnel-note').textContent=`Bars are scaled to the ${fmt(base)} rows in bronze.`;
+  const t=m.tests||{};
+  $('test-status').replaceChildren();
+  const b=document.createElement('b'); b.textContent=`${(t.pass||0)}/${t.total||0}`;
+  const s=document.createElement('span'); s.textContent=` passed${t.warn?`, ${t.warn} warning`:''}${t.fail?`, ${t.fail} failed`:''} on the last run`;
+  $('test-status').append(b,s);
+  const MODELS=['fct_crashes','mart_monthly','mart_hour_weekday','mart_factors','mart_grid','mart_pipeline_stats'];
+  const pretty=n=>{ const base=n.split('__')[0];
+    for(const mdl of MODELS){ const i=base.indexOf('_'+mdl); if(i>0){ const col=base.slice(i+mdl.length+2); return `${base.slice(0,i).replace(/_/g,' ')}: ${mdl}${col?'.'+col:''}`; } }
+    return base.replace(/^assert_/,'').replace(/_/g,' '); };
+  $('test-list').replaceChildren(...(t.names||[]).map(n=>{const e=document.createElement('span'); e.textContent=pretty(n); e.title=n; return e;}));
+  const runs=(m.runs||[]).slice(-6).reverse();
+  table('runs',['Run','Requested since','Rows'],runs.map(r=>[r.ingested_at.slice(0,16).replace('T',' '),r.since,fmt(r.rows)]));
+}
+
+/* ---------- trend ---------- */
+function trend(){
+  const key={crashes:'crashes',injured:'persons_injured',killed:'persons_killed'}[state.trend];
+  const byM=new Map();
+  D.monthlyR.filter(inBoro).forEach(r=>byM.set(r.crash_month,(byM.get(r.crash_month)||0)+r[key]));
+  let months=[...byM.keys()].sort();
+  // Drop the last month if it isn't complete yet.
+  const last=D.meta.last_crash_date, lm=months[months.length-1];
+  const partial=lm && new Date(last+'T00:00').getDate()<new Date(new Date(lm+'T00:00').getFullYear(),new Date(lm+'T00:00').getMonth()+1,0).getDate()-3;
+  if(partial) months=months.slice(0,-1);
+  const V=months.map(m=>byM.get(m));
+  const W=900,H=300,ml=54,mr=16,mt=16,mb=30,iw=W-ml-mr,ih=H-mt-mb;
+  const max=Math.max(...V)*1.08||1;
+  const x=i=>ml+iw*i/(months.length-1||1), y=v=>mt+ih*(1-v/max);
+  const s=svgRoot(W,H,`Monthly ${state.trend} in ${boroLabel()}`);
+  const ticks=5; for(let k=0;k<=ticks;k++){ const v=max*k/ticks; el('line',{x1:ml,x2:W-mr,y1:y(v),y2:y(v),class:'gl'},s); txt(s,ml-8,y(v)+4,fmt(v),{'text-anchor':'end'}); }
+  months.forEach((m,i)=>{ if(m.endsWith('-01-01')) txt(s,x(i),H-8,m.slice(0,4),{'text-anchor':'middle'}); });
+  const covid=months.indexOf('2020-03-01');
+  if(covid>=0){ el('line',{x1:x(covid),x2:x(covid),y1:mt,y2:mt+ih,stroke:'var(--ink2)','stroke-dasharray':'2 4'},s); txt(s,x(covid)+6,mt+12,'Mar 2020 lockdown',{fill:'var(--ink)'}); }
+  const area=`M${x(0)},${y(0)} `+V.map((v,i)=>`L${x(i)},${y(v)}`).join(' ')+` L${x(V.length-1)},${y(0)} Z`;
+  el('path',{d:area,fill:'var(--s1)',opacity:.08},s);
+  el('path',{d:'M'+V.map((v,i)=>`${x(i)},${y(v)}`).join(' L'),fill:'none',stroke:'var(--s1)','stroke-width':2,'stroke-linejoin':'round'},s);
+  const ch=el('line',{class:'crosshair',y1:mt,y2:mt+ih,visibility:'hidden'},s);
+  const dot=el('circle',{r:5,fill:'var(--s1)',stroke:'var(--panel)','stroke-width':2,visibility:'hidden'},s);
+  const hit=el('rect',{x:ml,y:mt,width:iw,height:ih,fill:'transparent',tabindex:0,'aria-label':'Trend chart, use arrow keys to move'},s);
+  let idx=V.length-1;
+  const at=(i,ev)=>{ idx=Math.max(0,Math.min(V.length-1,i)); ch.setAttribute('x1',x(idx)); ch.setAttribute('x2',x(idx)); ch.setAttribute('visibility','visible');
+    dot.setAttribute('cx',x(idx)); dot.setAttribute('cy',y(V[idx])); dot.setAttribute('visibility','visible');
+    showTip(ev,mon(months[idx])+' · '+boroLabel(),[[fmt(V[idx]),' '+state.trend,css('--s1')]]); };
+  hit.addEventListener('pointermove',ev=>{ const b=s.getBoundingClientRect(); const px=(ev.clientX-b.left)*W/b.width; at(Math.round((px-ml)/iw*(V.length-1)),ev); });
+  hit.addEventListener('pointerleave',()=>{ch.setAttribute('visibility','hidden');dot.setAttribute('visibility','hidden');hideTip();});
+  hit.addEventListener('keydown',ev=>{ if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){ ev.preventDefault(); const bb=hit.getBoundingClientRect(); at(idx+(ev.key==='ArrowRight'?1:-1),{clientX:bb.left+bb.width*(idx/(V.length-1)),clientY:bb.top+20}); }});
+  hit.addEventListener('blur',hideTip);
+  $('trend').replaceChildren(s);
+  // Takeaway: last 12 complete months vs calendar 2019.
+  const sum=arr=>arr.reduce((a,b)=>a+b,0);
+  const last12=sum(V.slice(-12)), y19=sum(months.map((m,i)=>m.startsWith('2019')?V[i]:0));
+  if(y19&&V.length>=12){
+    const ch12=100*(last12/y19-1);
+    $('trend-take').textContent=`${boroLabel()} had ${fmt(last12)} ${state.trend==='crashes'?'crashes':'people '+state.trend} in the last 12 complete months, ${fp(Math.abs(ch12),0)} ${ch12<0?'fewer':'more'} than in 2019.`;
+  } else $('trend-take').textContent='';
+  $('trend-note').textContent=partial?`${mon(lm)} is still coming in and is left out.`:'';
+  table('trend-tbl',['Month',state.trend],months.map((m,i)=>[m.slice(0,7),fmt(V[i])]).reverse());
+}
+
+/* ---------- heatmap ---------- */
+function heat(){
+  const g=Array.from({length:7},()=>Array.from({length:24},()=>({c:0,i:0,p:0})));
+  D.heatR.filter(inBoro).forEach(r=>{ const c=g[r.crash_dow-1][r.crash_hour]; c.c+=r.crashes; c.i+=r.injury_crashes; c.p+=r.persons_injured; });
+  const val=c=>state.heat==='crashes'?c.c:pct(c.i,c.c);
+  const all=g.flat(), vals=all.map(val), lo=Math.min(...vals), hi=Math.max(...vals);
+  const W=900,cw=35,chh=30,ml=44,mt=6,H=mt+7*chh+26;
+  const s=svgRoot(W,H,`Crashes by weekday and hour in ${boroLabel()}`);
+  g.forEach((row,d)=>{ txt(s,ml-8,mt+d*chh+chh/2+4,DOW[d],{'text-anchor':'end'});
+    row.forEach((c,h)=>{ const r=el('rect',{x:ml+h*cw+1,y:mt+d*chh+1,width:cw-2,height:chh-2,rx:3,fill:seq((val(c)-lo)/(hi-lo||1)),class:'cell',tabindex:0},s);
+      const show=ev=>showTip(ev,`${DOW[d]} ${hr(h)} · ${boroLabel()}`,[[fmt(c.c),' crashes'],[fp(pct(c.i,c.c)),' had an injury'],[fmt(c.p),' people injured']]);
+      r.addEventListener('pointermove',show); r.addEventListener('focus',show); r.addEventListener('pointerleave',hideTip); r.addEventListener('blur',hideTip); }); });
+  [0,6,12,18,23].forEach(h=>txt(s,ml+h*cw+cw/2,H-8,hr(h).replace(' ',''),{'text-anchor':'middle'}));
+  $('heat').replaceChildren(s);
+  const isC=state.heat==='crashes';
+  $('heat-lo').textContent=isC?fmt(lo):fp(lo,0); $('heat-hi').textContent=isC?fmt(hi)+' crashes':fp(hi,0)+' with injury';
+  let best=null; g.forEach((row,d)=>row.forEach((c,h)=>{ if(c.c<50&&!isC) return; if(!best||val(c)>val(best.c)) best={c,d,h}; }));
+  const minC=all.reduce((a,c)=>c.c&&(!a||c.c<a.c)?c:a,null);
+  if(best) $('heat-take').textContent=isC
+    ? `The busiest hour is ${DOW[best.d]} at ${hr(best.h)}, with ${(best.c.c/(minC?minC.c:1)).toFixed(0)}× the crashes of the quietest hour.`
+    : `Crashes are most likely to hurt someone on ${DOW[best.d]} at ${hr(best.h)}: ${fp(pct(best.c.i,best.c.c),0)} of them do. Fewer cars, faster roads.`;
+  table('heat-tbl',['Day','Hour','Crashes','Injury crashes','Injury rate'],g.flatMap((row,d)=>row.map((c,h)=>[DOW[d],hr(h),fmt(c.c),fmt(c.i),fp(pct(c.i,c.c))])));
+}
+
+/* ---------- map ---------- */
+function map(){
+  const cells=D.gridR;
+  const key=state.map==='crashes'?'crashes':'vru';
+  const v=c=>key==='crashes'?c.crashes:c.pedestrian_casualties+c.cyclist_casualties;
+  const lat0=40.49,lat1=40.92,lon0=-74.27,lon1=-73.68,k=Math.cos(40.7*Math.PI/180);
+  const W=460,sc=W/((lon1-lon0)*k),H=(lat1-lat0)*sc,gs=0.005;
+  const X=lon=>(lon-lon0)*k*sc, Y=lat=>(lat1-lat)*sc;
+  const s=svgRoot(W,H,`Map of crashes in ${boroLabel()}`);
+  // Colour by percentile rank: crash counts are very skewed, so a linear or log scale
+  // paints almost the whole city dark.
+  const vals=cells.map(v).filter(x=>x>0).sort((a,b)=>a-b);
+  const cap=vals[Math.floor(vals.length*.98)]||1;
+  const rank=x=>{ let lo=0,hi=vals.length; while(lo<hi){ const m=(lo+hi)>>1; if(vals[m]<x) lo=m+1; else hi=m; } return lo/(vals.length||1); };
+  const lg=rank;
+  const g=el('g',{},s);
+  cells.forEach(c=>{ const on=inBoro(c), val=v(c); if(!val&&key!=='crashes') return;
+    el('rect',{x:X(c.lon-gs/2),y:Y(c.lat+gs/2),width:gs*k*sc+.3,height:gs*sc+.3,fill:on?seq(.08+.92*lg(val)):'var(--line)',opacity:on?1:.5,'data-i':cells.indexOf(c)},g); });
+  const ring=el('rect',{fill:'none',stroke:'var(--hl)','stroke-width':1.5,visibility:'hidden','pointer-events':'none'},s);
+  s.addEventListener('pointermove',ev=>{ const t=ev.target; if(t.tagName!=='rect'||t.dataset.i==null){hideTip();ring.setAttribute('visibility','hidden');return;}
+    const c=cells[+t.dataset.i]; ['x','y','width','height'].forEach(a=>ring.setAttribute(a,t.getAttribute(a))); ring.setAttribute('visibility','visible');
+    showTip(ev,`${title(c.borough)} · ${c.lat.toFixed(3)}, ${c.lon.toFixed(3)}`,[[fmt(c.crashes),' crashes'],[fmt(c.persons_injured),' people injured'],[fmt(c.pedestrian_casualties),' pedestrians hurt or killed'],[fmt(c.cyclist_casualties),' cyclists hurt or killed']]); });
+  s.addEventListener('pointerleave',()=>{hideTip();ring.setAttribute('visibility','hidden');});
+  $('map').replaceChildren(s);
+  $('map-lo').textContent='lowest'; $('map-hi').textContent=key==='crashes'?'highest crash count':'most pedestrians & cyclists hurt';
+  const sel=cells.filter(inBoro), total=sel.reduce((a,c)=>a+v(c),0);
+  const top=[...sel].sort((a,b)=>v(b)-v(a)), n=Math.max(1,Math.round(sel.length*.05));
+  const share=pct(top.slice(0,n).reduce((a,c)=>a+v(c),0),total);
+  $('map-take').textContent=`The worst 5% of squares in ${boroLabel()} hold ${fp(share,0)} of its ${key==='crashes'?'crashes':'pedestrian and cyclist casualties'}. Danger is concentrated, which is what makes it fixable.`;
+}
+
+/* ---------- factors ---------- */
+function factors(){
+  const agg=new Map();
+  D.factorsR.filter(inBoro).forEach(r=>{ const a=agg.get(r.contributing_factor)||{f:r.contributing_factor,c:0,i:0,p:0}; a.c+=r.crashes; a.i+=r.injury_crashes; a.p+=r.persons_injured; agg.set(a.f,a); });
+  const all=[...agg.values()], total=all.reduce((a,r)=>a+r.c,0);
+  const NONCAUSE=['Not recorded','Does Not Apply','Other Vehicular'];
+  const nr={c:all.filter(r=>NONCAUSE.includes(r.f)).reduce((a,r)=>a+r.c,0)};
+  const known=all.filter(r=>!NONCAUSE.includes(r.f));
+  const rate=r=>pct(r.i,r.c);
+  const list=(state.fac==='crashes'?known.sort((a,b)=>b.c-a.c):known.filter(r=>r.c>=Math.max(200,total*.002)).sort((a,b)=>rate(b)-rate(a))).slice(0,10);
+  const W=460,rh=30,ml=200,mr=70,H=list.length*rh+4;
+  const s=svgRoot(W,H,'Top contributing factors');
+  const max=Math.max(...list.map(r=>state.fac==='crashes'?r.c:rate(r)))||1;
+  list.forEach((r,i)=>{ const val=state.fac==='crashes'?r.c:rate(r);
+    const g=el('g',{class:'bar-row',tabindex:0},s);
+    const name=r.f.length>30?r.f.slice(0,29)+'…':r.f;
+    txt(g,ml-10,i*rh+rh/2+4,name,{'text-anchor':'end',fill:'var(--ink)','font-family':'var(--sans)','font-size':12.5});
+    const w=Math.max(2,(W-ml-mr)*val/max);
+    el('path',{d:`M${ml},${i*rh+5} h${w-4} a4,4 0 0 1 4,4 v${rh-18} a4,4 0 0 1 -4,4 h${-(w-4)} z`,fill:'var(--s1)',class:'bar'},g);
+    txt(g,ml+w+6,i*rh+rh/2+4,state.fac==='crashes'?fmt(val):fp(val,0),{class:'vlabel'});
+    el('rect',{x:0,y:i*rh,width:W,height:rh,fill:'transparent'},g);
+    const show=ev=>showTip(ev,r.f,[[fmt(r.c),' crashes'],[fp(rate(r)),' had an injury'],[fmt(r.p),' people injured']]);
+    g.addEventListener('pointermove',show); g.addEventListener('focus',show); g.addEventListener('pointerleave',hideTip); g.addEventListener('blur',hideTip);
+  });
+  $('fac').replaceChildren(s);
+  const top=known.sort((a,b)=>b.c-a.c)[0];
+  if(top) $('fac-take').textContent=state.fac==='crashes'
+    ? `"${top.f}" is the most common recorded cause, behind ${fp(pct(top.c,total-nr.c),0)} of crashes with a known cause.`
+    : (list[0]?`"${list[0].f}" crashes hurt someone ${fp(rate(list[0]),0)} of the time, against ${fp(pct(all.reduce((a,r)=>a+r.i,0),total),0)} for crashes overall.`:'');
+  $('fac-note').textContent=`${fp(pct(nr.c,total),0)} of crashes have no specific cause recorded ("Unspecified", "Does Not Apply" or "Other Vehicular") and are left out of this chart.${state.fac==='rate'?' Factors with too few crashes to be reliable are hidden.':''}`;
+  table('fac-tbl',['Factor','Crashes','Injury rate','People injured'],known.sort((a,b)=>b.c-a.c).map(r=>[r.f,fmt(r.c),fp(rate(r)),fmt(r.p)]));
+}
+
+/* ---------- who ---------- */
+function who(){
+  const sfx=state.who==='injured'?'injured':'killed';
+  const S=[['pedestrians','Pedestrians','--s1'],['cyclists','Cyclists','--s2'],['motorists','Motorists','--s3']];
+  const by=new Map();
+  D.monthlyR.filter(inBoro).forEach(r=>{ const yv=r.crash_month.slice(0,4); const a=by.get(yv)||{pedestrians:0,cyclists:0,motorists:0,days:new Set()}; S.forEach(([k])=>a[k]+=r[`${k}_${sfx}`]); a.days.add(r.crash_month); by.set(yv,a); });
+  const years=[...by.keys()].sort();
+  const lastY=years[years.length-1], partial=D.meta.last_crash_date.slice(0,4)===lastY&&D.meta.last_crash_date.slice(5)<'12-31';
+  const W=900,H=300,ml=56,mr=100,mt=12,mb=28,iw=W-ml-mr,ih=H-mt-mb;
+  const max=Math.max(...years.flatMap(y=>S.map(([k])=>by.get(y)[k])))*1.1||1;
+  const x=i=>ml+iw*i/(years.length-1||1), y=v=>mt+ih*(1-v/max);
+  const s=svgRoot(W,H,`Yearly ${sfx} by road user`);
+  for(let k=0;k<=4;k++){ const v=max*k/4; el('line',{x1:ml,x2:W-mr,y1:y(v),y2:y(v),class:'gl'},s); txt(s,ml-8,y(v)+4,fmt(v),{'text-anchor':'end'}); }
+  years.forEach((yv,i)=>txt(s,x(i),H-8,yv+(yv===lastY&&partial?'*':''),{'text-anchor':'middle'}));
+  const ends=[];
+  S.forEach(([k,label,c])=>{ el('path',{d:'M'+years.map((yv,i)=>`${x(i)},${y(by.get(yv)[k])}`).join(' L'),fill:'none',stroke:`var(${c})`,'stroke-width':2,'stroke-dasharray':''},s);
+    years.forEach((yv,i)=>el('circle',{cx:x(i),cy:y(by.get(yv)[k]),r:4,fill:`var(${c})`,stroke:'var(--panel)','stroke-width':2},s));
+    ends.push({label,y:y(by.get(lastY)[k])}); });
+  ends.sort((a,b)=>a.y-b.y); for(let i=1;i<ends.length;i++) if(ends[i].y-ends[i-1].y<14) ends[i].y=ends[i-1].y+14;
+  ends.forEach(e=>txt(s,W-mr+8,e.y+4,e.label,{fill:'var(--ink)'}));
+  const ch=el('line',{class:'crosshair',y1:mt,y2:mt+ih,visibility:'hidden'},s);
+  const hit=el('rect',{x:ml-10,y:mt,width:iw+20,height:ih,fill:'transparent'},s);
+  hit.addEventListener('pointermove',ev=>{ const b=s.getBoundingClientRect(); const i=Math.max(0,Math.min(years.length-1,Math.round(((ev.clientX-b.left)*W/b.width-ml)/iw*(years.length-1)))); ch.setAttribute('x1',x(i)); ch.setAttribute('x2',x(i)); ch.setAttribute('visibility','visible');
+    showTip(ev,years[i]+(years[i]===lastY&&partial?' (so far)':'')+' · '+boroLabel(),S.map(([k,l,c])=>[fmt(by.get(years[i])[k]),' '+l.toLowerCase()+' '+sfx,css(c)])); });
+  hit.addEventListener('pointerleave',()=>{ch.setAttribute('visibility','hidden');hideTip();});
+  $('who').replaceChildren(s);
+  $('who-leg').replaceChildren(...S.map(([,l,c])=>{const sp=document.createElement('span'); const i=document.createElement('i'); i.style.background=`var(${c})`; sp.append(i,l); return sp;}));
+  const tot=k=>years.reduce((a,yv)=>a+by.get(yv)[k],0), T=S.reduce((a,[k])=>a+tot(k),0);
+  if(sfx==='killed') $('who-take').textContent=`Pedestrians are ${fp(pct(tot('pedestrians'),T),0)} of people killed, but only ${fp(pct(D.monthlyR.filter(inBoro).reduce((a,r)=>a+r.pedestrians_injured,0),D.monthlyR.filter(inBoro).reduce((a,r)=>a+r.pedestrians_injured+r.cyclists_injured+r.motorists_injured,0)),0)} of people injured.`;
+  else $('who-take').textContent=`Motorists make up ${fp(pct(tot('motorists'),T),0)} of injuries in ${boroLabel()}; pedestrians and cyclists the other ${fp(100-pct(tot('motorists'),T),0)}.`;
+  $('who-note').textContent=partial?`* ${lastY} runs to ${D.meta.last_crash_date}, so it is a little short of a full year.`:'';
+  table('who-tbl',['Year',...S.map(s=>s[1])],years.map(yv=>[yv,...S.map(([k])=>fmt(by.get(yv)[k]))]));
+}
+
+/* ---------- wiring ---------- */
+function renderAll(){ trend(); heat(); map(); factors(); who(); }
+function boroCtl(){
+  const box=$('boro-ctl'); box.querySelectorAll('button').forEach(b=>b.remove());
+  BOROS.forEach(b=>{ const btn=document.createElement('button'); btn.type='button'; btn.className='seg'; btn.textContent=b==='ALL'?'All NYC':title(b); btn.setAttribute('aria-pressed',boro===b);
+    btn.onclick=()=>{ boro=b; boroCtl(); renderAll(); }; box.appendChild(btn); });
+}
+async function load(){
+  for(const url of SOURCES){
+    try{ const r=await fetch(url,{cache:'no-cache'}); if(r.ok) return await r.json(); }catch(e){}
+  }
+  throw new Error('no data');
+}
+load().then(d=>{
+  D=d; D.monthlyR=rows(d.monthly); D.heatR=rows(d.heat); D.factorsR=rows(d.factors); D.gridR=rows(d.grid);
+  header(); arch(); quality(); boroCtl();
+  segs('trend-ctl',[['crashes','Crashes'],['injured','People injured'],['killed','People killed']],'trend',trend);
+  segs('heat-ctl',[['crashes','Crashes'],['rate','Share with an injury']],'heat',heat);
+  segs('map-ctl',[['crashes','Crashes'],['vru','Pedestrians & cyclists hurt']],'map',map);
+  segs('fac-ctl',[['crashes','Most common'],['rate','Most likely to injure']],'fac',factors);
+  segs('who-ctl',[['injured','Injured'],['killed','Killed']],'who',who);
+  renderAll();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',renderAll);
+}).catch(()=>{ $('err').style.display='block'; });
+</script>
+</body>
+</html>
