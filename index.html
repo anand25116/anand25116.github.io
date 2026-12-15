@@ -125,6 +125,18 @@ button:focus-visible,a:focus-visible,.bld:focus-visible{outline:3px solid var(--
 .blink{animation:blink 1.6s steps(1) infinite}
 @keyframes blink{50%{opacity:.2}}
 .stars{opacity:var(--night)}
+/* day: two birds glide across near the clouds; night: shooting stars (spawned from JS) */
+.birds{opacity:calc(1 - var(--night));pointer-events:none}
+.bird{animation:fly 34s linear -9s infinite;will-change:transform}
+.bird.b2{animation-delay:-10.8s}
+.bird .bob{animation:bob 3.4s ease-in-out infinite alternate}
+.bird.b2 .bob{animation-duration:2.9s;animation-delay:-1s}
+.bird .wing{fill:none;stroke:var(--art);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform-box:fill-box;transform-origin:50% 100%;animation:flap .42s ease-in-out infinite alternate}
+.bird.b2 .wing{animation-duration:.36s;animation-delay:-.2s}
+@keyframes fly{from{transform:translateX(-760px)}to{transform:translateX(760px)}}
+@keyframes bob{from{transform:translateY(-4px)}to{transform:translateY(5px)}}
+@keyframes flap{from{transform:scaleY(1)}to{transform:scaleY(-.45)}}
+.shoots{opacity:var(--night);pointer-events:none}
 .hint{position:absolute;left:8px;top:4px;font:600 13.5px var(--mono);background:var(--panel);border:2px solid var(--ink);border-radius:99px;padding:5px 12px}
 
 /* key */
@@ -243,8 +255,8 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
 .key button:hover,.dn:hover,nav a:hover{transform:translateY(-2px)}
 .lst button:hover{transform:translateX(3px)}
 .ill .float{will-change:transform}
-@media (prefers-reduced-motion:reduce){ .cloud,.float,.armj,.vane,.catw,.catf,.catb,.wkplane,.wkq,.wkok,#city .steam circle,#city .gauge{animation:none!important} .wkok{opacity:0} html{scroll-behavior:auto} }
-.clone *{animation:none!important;transition:none!important}.town .orb svg{min-width:0!important;width:100%!important;height:100%!important;display:block}.clone .sun,.clone .moon{display:none}
+@media (prefers-reduced-motion:reduce){ .bird,.bird .bob,.bird .wing,.cloud,.float,.armj,.vane,.catw,.catf,.catb,.wkplane,.wkq,.wkok,#city .steam circle,#city .gauge{animation:none!important} .wkok{opacity:0} html{scroll-behavior:auto} }
+.clone *{animation:none!important;transition:none!important}.town .orb svg{min-width:0!important;width:100%!important;height:100%!important;display:block}.clone .sun,.clone .moon,.clone .birds,.clone .shoots{display:none}
 @media (pointer:coarse), (max-width:900px){ #city .armj,#city .vane,#city .ring,#city .catw,#city .catf,#city .catb,#city .steam circle,#city .gauge{animation:none} #city .ring{opacity:0} }
 </style>
 </head>
@@ -587,8 +599,11 @@ let lampPosts=''; LAMPS.forEach(([x,y])=>add(x+y,(()=>{const [lx,ly]=P(x,y,0); r
 const sky=`<g class="dayonly sun"><circle cx="560" cy="-10" r="70" fill="url(#sunG)"/><circle class="sunred" cx="560" cy="-10" r="70" fill="url(#sunR)"/></g><g class="nightonly moon"><circle cx="560" cy="-10" r="90" fill="url(#halo)"/><circle cx="560" cy="-10" r="24" fill="#f4f1e6" mask="url(#moonCut)"/></g>`;
 const clouds=`<g class="cloud"><g transform="translate(-480 -30)" fill="var(--cloud)" stroke="var(--art)" stroke-width="1.6"><path d="M0 30 q0 -22 26 -20 q8 -20 34 -12 q24 -10 30 14 q22 2 18 18z"/></g></g><g class="cloud c2"><g transform="translate(-300 -60) scale(.8)" fill="var(--cloud)" stroke="var(--art)" stroke-width="1.6"><path d="M0 30 q0 -22 26 -20 q8 -20 34 -12 q24 -10 30 14 q22 2 18 18z"/></g></g>`;
 let stars='<g class="stars">'; for(let i=0;i<52;i++){ stars+=`<circle cx="${(-660+((i*137)%1320)).toFixed(0)}" cy="${(-70+((i*71)%170)).toFixed(0)}" r="${(i%3)*.6+.8}" fill="#fff"/>`; } stars+='</g>';
+// two birds that cross the sky near the clouds (day), and a layer the night's shooting stars are drawn into
+const bird=(cls,x,y,sc)=>`<g class="bird ${cls}"><g transform="translate(${x} ${y}) scale(${sc})"><g class="bob"><path class="wing" d="M-11 0 q5 -7 11 0 q6 -7 11 0"/></g></g></g>`;
+const birds=`<g class="birds" aria-hidden="true">${bird('b1',-40,-56,1.7)}${bird('b2',-6,-34,1.35)}</g><g class="shoots" id="shoots" aria-hidden="true"></g>`;
 parts.sort((a,b)=>a.o-b.o);
-$('city').innerHTML=DEFS+sky+stars+clouds+`<g>${ground}</g>${lamps}`+parts.map(p=>p.s).join('');
+$('city').innerHTML=DEFS+sky+stars+birds+clouds+`<g>${ground}</g>${lamps}`+parts.map(p=>p.s).join('');
 
 /* =============== packets along pipes =============== */
 const pk=$('packets'); const NS='http://www.w3.org/2000/svg';
@@ -606,6 +621,25 @@ function tick(t){
   requestAnimationFrame(tick);
 }
 if(!reduce) requestAnimationFrame(tick); else flows.forEach(f=>f.dots.forEach(d=>d.setAttribute('opacity',0)));
+
+/* =============== shooting stars (night only) =============== */
+// Every few seconds at night, one streak shoots across a random part of the sky and fades out.
+{const layer=$('shoots'), calm=matchMedia('(prefers-reduced-motion: reduce)'), root=document.documentElement;
+ if(!layer.querySelector('defs')) layer.insertAdjacentHTML('beforeend','<defs><linearGradient id="shootG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></linearGradient></defs>');
+ const night=()=>parseFloat(getComputedStyle(root).getPropertyValue('--night'))>.6;
+ const shoot=()=>{
+  if(!calm.matches&&townOn&&!document.hidden&&!window.skyBusy&&night()){
+   const x=-620+Math.random()*900, y=-74+Math.random()*60, len=70+Math.random()*50, ang=14+Math.random()*16, dist=170+Math.random()*120, ms=800+Math.random()*500;
+   const g=document.createElementNS(NS,'g');
+   g.innerHTML=`<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) rotate(${ang.toFixed(1)})"><g class="sh"><rect x="${-len}" y="-1.2" width="${len}" height="2.4" rx="1.2" fill="url(#shootG)"/><circle r="2.6" fill="#fff"/></g></g>`;
+   layer.appendChild(g);
+   const a=g.querySelector('.sh').animate([{transform:'translateX(0)',opacity:0},{opacity:1,offset:.15},{opacity:1,offset:.6},{transform:`translateX(${dist.toFixed(0)}px)`,opacity:0}],{duration:ms,easing:'cubic-bezier(.3,.6,.4,1)'});
+   a.onfinish=()=>g.remove();
+  }
+  setTimeout(shoot,2200+Math.random()*5200);
+ };
+ setTimeout(shoot,1200);
+}
 
 /* =============== inspector =============== */
 let cur=null;
