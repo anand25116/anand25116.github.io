@@ -255,6 +255,44 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
 .key button:hover,.dn:hover,nav a:hover{transform:translateY(-2px)}
 .lst button:hover{transform:translateX(3px)}
 .ill .float{will-change:transform}
+/* demo laundromat */
+#ill-demo{max-height:300px}
+#lgDrum{animation:lgsway 3.2s ease-in-out infinite alternate}
+.lg-run #lgDrum{animation:lgspin .9s linear infinite}
+@keyframes lgsway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes lgspin{to{transform:rotate(360deg)}}
+#lgWater{transition:transform .6s}.lg-run #lgWater{animation:lgwave .7s ease-in-out infinite alternate}
+@keyframes lgwave{to{transform:translate(-10px,-4px)}}
+.lgsud{opacity:0;transform-box:fill-box;transform-origin:center;transition:opacity .4s}
+.lg-run .lgsud{opacity:1;animation:lgsud 1.4s ease-in-out infinite;animation-delay:calc(var(--k)*-.3s)}
+@keyframes lgsud{0%,100%{transform:translateY(0) scale(.9)}50%{transform:translateY(-6px) scale(1.1)}}
+.lgcard{opacity:0;transform:translateY(-14px);transition:opacity .4s,transform .55s cubic-bezier(.3,1.6,.5,1);transition-delay:calc(var(--k)*.18s)}
+.lg-done .lgcard{opacity:1;transform:none}
+.lgdupe{opacity:0;transform:translateY(-60px);transition:opacity .3s,transform .5s cubic-bezier(.5,0,.8,.6);transition-delay:calc(var(--k)*.12s)}
+.lg-dd .lgdupe,.lg-done .lgdupe{opacity:1;transform:none}
+/* about comic */
+#ill-about{max-height:none;max-width:860px;margin:6px auto 0}
+#about .about{grid-template-columns:1fr}
+.cm-b1,.cm-b2,.cm-l,.cm-2x,.cm-stamp{transform-box:fill-box;transform-origin:center}
+.cm-b1{animation:cmpop 9s infinite}.cm-b2{animation:cmpop2 9s infinite}
+@keyframes cmpop{0%,2%{opacity:0;transform:scale(.6)}6%,92%{opacity:1;transform:none}97%,100%{opacity:0}}
+@keyframes cmpop2{0%,8%{opacity:0;transform:scale(.6)}12%,92%{opacity:1;transform:none}97%,100%{opacity:0}}
+.cm-l{animation:cml 9s infinite;animation-delay:calc(var(--k)*.6s)}
+@keyframes cml{0%,16%{opacity:0}20%,92%{opacity:1}97%,100%{opacity:0}}
+.cm-pen{animation:cmpen 9s ease-in-out infinite}
+@keyframes cmpen{0%,14%{transform:translate(0,0)}20%{transform:translate(-2px,8px)}26%{transform:translate(-6px,21px)}32%,92%{transform:translate(-2px,34px)}100%{transform:translate(0,0)}}
+.cm-mag{animation:cmmag 9s ease-in-out infinite}
+@keyframes cmmag{0%,10%{transform:translate(0,0)}22%{transform:translate(0,40px)}30%{transform:translate(0,20px)}44%,92%{transform:translate(0,80px)}100%{transform:translate(0,0)}}
+.cm-dup{transition:fill .3s;animation:cmdup 9s infinite}
+@keyframes cmdup{0%,44%{fill:transparent}46%,92%{fill:color-mix(in srgb,var(--up) 55%,transparent)}96%,100%{fill:transparent}}
+.cm-2x{animation:cm2x 9s infinite}
+@keyframes cm2x{0%,46%{opacity:0;transform:scale(.4)}50%,92%{opacity:1;transform:none}96%,100%{opacity:0}}
+.cm-page{animation:cmpage 9s ease-in-out infinite}
+@keyframes cmpage{0%,52%{transform:none;opacity:1}62%{transform:perspective(300px) rotateX(-90deg);opacity:1}63%,95%{transform:perspective(300px) rotateX(-90deg);opacity:0}100%{transform:none;opacity:1}}
+.cm-stamp{animation:cmstamp 9s infinite}
+@keyframes cmstamp{0%,64%{opacity:0;transform:scale(1.6) rotate(-8deg)}68%,94%{opacity:1;transform:rotate(-4deg)}98%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){ #lgDrum,.lg-run #lgDrum,.lg-run #lgWater,.lg-run .lgsud,.cm-b1,.cm-b2,.cm-l,.cm-pen,.cm-mag,.cm-dup,.cm-2x,.cm-page,.cm-stamp{animation:none!important} .lgcard,.lgdupe{transition:none}
+  .cm-mag{transform:translate(0,80px)} .cm-dup{fill:color-mix(in srgb,var(--up) 55%,transparent)} .cm-page{opacity:0} }
 @media (prefers-reduced-motion:reduce){ .bird,.bird .bob,.bird .wing,.cloud,.float,.armj,.vane,.catw,.catf,.catb,.wkplane,.wkq,.wkok,#city .steam circle,#city .gauge{animation:none!important} .wkok{opacity:0} html{scroll-behavior:auto} }
 .clone *{animation:none!important;transition:none!important}.town .orb svg{min-width:0!important;width:100%!important;height:100%!important;display:block}.clone .sun,.clone .moon,.clone .birds,.clone .shoots{display:none}
 @media (pointer:coarse), (max-width:900px){ #city .armj,#city .vane,#city .ring,#city .catw,#city .catf,#city .catb,#city .steam circle,#city .gauge{animation:none} #city .ring{opacity:0} }
@@ -295,7 +333,7 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
   <div class="shead"><div>
   <h2 class="t">Try my job in seven seconds</h2>
   <p class="lead">Before anything reaches the silver floor of that lakehouse, it has to agree with itself. Here is my own work history the way data usually arrives: three sources, duplicates, NULLs, four date formats. Press the yellow button.</p>
-  </div><svg class="ill" id="ill-demo" viewBox="-135 -70 400 290" role="img" aria-label="Illustration: messy crates on a conveyor go through a validation machine and come out as matching clean crates, with duplicates dropped in a bin."></svg></div>
+  </div><svg class="ill" id="ill-demo" viewBox="0 0 420 290" role="img" aria-label="Illustration: a data laundromat. Messy values like NULL, 08/2025 and a padded company name tumble in a washing machine. When the pipeline runs, it spins through six steps, duplicates drop into a basket and four clean job records are pegged on a clothesline."></svg></div>
   <div class="card">
     <div class="c-head">
       <span style="font:600 14px var(--mono)">raw_career_records <span class="src" id="meta">8 rows · 3 sources</span></span>
@@ -316,7 +354,7 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
       <p>The part of data work I like is the part people skip. Sitting with the utility managers and engineers who will use a report and writing down what they actually need. Finding the duplicate record that throws off a monthly total. Writing the SQL model so next month's report doesn't need a spreadsheet fix.</p>
       <p>I've done that in very different settings: ERP tables at a small company, KPI dashboards for client product teams, real-time telemetry for rehabilitation robots in a research lab, and now project and infrastructure data for Rutgers itself. Outside work I build things like a book recommender and a family meal planner, mostly because I want to use them.</p>
     </div>
-    <svg class="ill" id="ill-about" viewBox="-125 -105 300 260" role="img" aria-label="Illustration: a desk with a monitor showing a dashboard, a stack of books, a coffee mug and a cat in sunglasses."></svg>
+    <svg class="ill" id="ill-about" viewBox="0 0 552 222" role="img" aria-label="Three-panel comic. 1, ask what they need: speech bubbles say by project and every month while a notepad fills in. 2, find the duplicate: a magnifier stops on two matching rows marked 2 times. 3, fix it at the source: the calendar turns to next month and a stamp says no spreadsheet fix."></svg>
   </div>
   <div class="edu">
       <div><b>M.S. Computer Science</b><span>Rutgers University · graduating May 2027 · GPA 3.667/4</span></div>
@@ -741,38 +779,67 @@ document.querySelectorAll('a[href="#town"]').forEach(a=>a.addEventListener('clic
 /* =============== section illustrations =============== */
 const catAt=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-9 0 q-2 -12 0 -16 l3 4 h12 l3 -4 q2 4 0 16z" fill="var(--art)"/><rect x="-6" y="-9" width="5" height="3.5" rx="1" fill="#ffd23f"/><rect x="1" y="-9" width="5" height="3.5" rx="1" fill="#ffd23f"/><path d="M10 -2 q10 -2 8 -14" stroke="var(--art)" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
 const slab=(w,d)=>box(0,0,w,d,8,rawCol('var(--grass)','var(--soil)','var(--soil2)'),-8);
-{ // demo: QA machine
- let d=slab(8,3.8);
- d+=box(.3,1,7.4,1,8,rawCol('#4a4560','#2f2a45','#1f1b2e'));
- for(let x=.6;x<7.6;x+=.5) d+=`<path d="M${P(x,1,8)} L${P(x,2,8)}" stroke="#fff" stroke-width="1" opacity=".25"/>`;
- d+=box(.55,1.15,.6,.6,16,colOf('--wish'),8)+box(1.4,1.3,.45,.45,10,colOf('--up'),8)+box(1.45,1.35,.4,.4,9,colOf('--proj'),18)+box(2.15,1.1,.7,.7,13,colOf('--ipo'),8);
- {const [qx,qy]=P(1.5,1.4,44); d+=`<text x="${qx}" y="${qy}" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="22" fill="var(--wish)" class="float">?!</text>`;}
- d+=box(3.1,.4,1.8,2.2,56,colOf('--ipo'))+windows(3.1,.4,1.8,2.2,56,2);
- d+=poly([P(3.1,2.6,8),P(4.9,2.6,8),P(4.9,2.6,26),P(3.1,2.6,26)],'#1f1b2e');
- {const [lx,ly]=P(4,1.5,56); d+=`<path d="M${lx} ${ly} v-10" stroke="var(--art)" stroke-width="3"/><circle cx="${lx}" cy="${ly-14}" r="6" fill="#39d98a" stroke="var(--art)" stroke-width="1.6" class="blink"/>`;}
- [5.4,6.1,6.8].forEach(x=>{ d+=box(x,1.2,.55,.55,12,colOf('--cbim'),8); const [cx,cy]=P(x+.27,1.47,28); d+=`<circle cx="${cx}" cy="${cy}" r="7" fill="#fff" stroke="var(--art)" stroke-width="1.4"/><path d="M${cx-3} ${cy} l2 2.5 4 -5" stroke="var(--cbim)" stroke-width="2" fill="none" stroke-linecap="round"/>`; });
- d+=box(3.6,2.9,.8,.6,18,colOf('--wish'));
- {const [bx,by]=P(4.4,3.2,0); d+=`<text x="${bx+10}" y="${by+6}" font-family="JetBrains Mono" font-size="12" font-weight="600" fill="var(--art)">dupes</text>`;}
- {const [mx,my]=P(4,1.5,56); d+=`<g class="pin"><rect x="${mx-52}" y="${my-64}" width="104" height="28" rx="14"/><text x="${mx}" y="${my-44}" text-anchor="middle" style="font-size:14px">validate</text></g>`;}
- $('ill-demo').innerHTML=d;
+{ // demo: a data laundromat. It idles until "Run pipeline", then washes along with each step
+ const T=(x,y,t,o={})=>`<text x="${x}" y="${y}" ${o.a?`text-anchor="${o.a}"`:''} font-family="${o.f||'JetBrains Mono'}" font-weight="${o.w||600}" font-size="${o.s||8}" fill="${o.c||'var(--ink)'}">${t}</text>`;
+ const MESS=[' rutgers ip&o ','08/2025','NULL','Jul-24','WISH TECH','Research Asst.'];
+ let d=`<defs><clipPath id="lgGlass"><circle cx="112" cy="188" r="44"/></clipPath></defs>`;
+ d+=`<path d="M6 272 H414" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>`;
+ // washer
+ d+=`<rect x="34" y="72" width="156" height="198" rx="16" fill="var(--ink)" transform="translate(5 5)"/><rect x="34" y="72" width="156" height="198" rx="16" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.5"/>`;
+ d+=`<path d="M34 112 H190" stroke="var(--ink)" stroke-width="2"/><circle cx="58" cy="92" r="11" fill="var(--up)" stroke="var(--ink)" stroke-width="2"/><path id="lgDial" d="M58 92 V83" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" style="transform-origin:58px 92px;transition:transform .5s cubic-bezier(.2,.8,.2,1)"/>`;
+ d+=`<rect x="80" y="82" width="96" height="20" rx="5" fill="#1f1b2e"/><text id="lgLed" x="128" y="96" text-anchor="middle" font-family="JetBrains Mono" font-weight="600" font-size="9.5" fill="#39d98a">press run</text>`;
+ d+=`<circle cx="112" cy="188" r="58" fill="color-mix(in srgb,var(--panel) 70%,#8a94a6)" stroke="var(--ink)" stroke-width="2.5"/>`;
+ d+=`<circle cx="112" cy="188" r="44" fill="color-mix(in srgb,var(--panel) 55%,var(--water,#6cc6ff))" stroke="var(--ink)" stroke-width="2"/>`;
+ d+=`<g clip-path="url(#lgGlass)"><path id="lgWater" d="M60 206 q13 -6 26 0 t26 0 t26 0 t26 0 V240 H60z" fill="color-mix(in srgb,var(--water,#6cc6ff) 70%,var(--panel))" opacity=".85"/><g id="lgDrum" style="transform-origin:112px 188px">`;
+ MESS.forEach((m,k)=>{ const a=k/MESS.length*Math.PI*2, x=112+Math.cos(a)*24, y=188+Math.sin(a)*22, r=(k%2?14:-12)+k*7;
+   d+=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${r})"><rect x="-23" y="-7" width="46" height="14" rx="3" fill="#fff" stroke="var(--ink)" stroke-width="1.2"/>${T(0,3,m.trim()==m?m:'␣'+m.trim()+'␣',{a:'middle',s:6.6,c:m=='NULL'?'#d9463a':'#1f1b2e'})}</g>`; });
+ d+=`</g></g><path d="M80 158 a44 44 0 0 1 30 -14" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>`;
+ d+=`<g id="lgSuds">${[[60,130,7],[72,120,5],[164,124,6],[172,136,4.5],[152,116,4]].map(([x,y,r],k)=>`<circle class="lgsud" style="--k:${k}" cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="var(--ink)" stroke-width="1.3"/>`).join('')}</g>`;
+ d+=`<rect x="48" y="258" width="22" height="12" rx="3" fill="var(--ink)"/><rect x="154" y="258" width="22" height="12" rx="3" fill="var(--ink)"/>`;
+ // clothesline with the clean records
+ d+=`<path d="M222 270 V30 M408 270 V30" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><path d="M222 38 Q315 58 408 38" stroke="var(--ink)" stroke-width="1.6" fill="none"/>`;
+ const CLEAN=[['Rutgers IP&amp;O','2026-04','present','--ipo'],['CBIM lab','2025-08','2026-03','--cbim'],['Wish Tech.','2025-01','2025-07','--wish'],['Upstackers','2024-06','2024-07','--up']];
+ CLEAN.forEach(([o,s,e,c],k)=>{ const x=246+k*46, y=40+Math.sin((k+.5)/4*Math.PI)*15;
+   d+=`<g class="lgcard" style="--k:${k}"><g transform="translate(${x} ${y.toFixed(1)})"><rect x="-20" y="4" width="40" height="56" rx="5" fill="#fff" stroke="var(--ink)" stroke-width="1.6"/><rect x="-20" y="4" width="40" height="11" rx="5" fill="var(${c})" stroke="var(--ink)" stroke-width="1.6"/>${T(0,27,o,{a:'middle',s:5.7,f:'Plus Jakarta Sans',w:800,c:'#1f1b2e'})}${T(0,40,s,{a:'middle',s:6.4,c:'#55607a'})}${T(0,51,e,{a:'middle',s:6.4,c:'#55607a'})}<rect x="-3" y="-2" width="6" height="11" rx="1.5" fill="var(--up)" stroke="var(--ink)" stroke-width="1.2"/></g></g>`; });
+ // dupes basket
+ d+=`<g id="lgDupes">${[0,1,2,3].map(k=>`<g class="lgdupe" style="--k:${k}"><rect x="${262+k*14}" y="${222-(k%2)*4}" width="30" height="12" rx="2" fill="#fff" stroke="var(--ink)" stroke-width="1.2" transform="rotate(${k%2?10:-8} ${277+k*14} ${228})"/></g>`).join('')}</g>`;
+ d+=`<path d="M254 228 H350 L342 270 H262z" fill="color-mix(in srgb,var(--up) 55%,var(--panel))" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round"/><path d="M262 242 H346 M266 256 H344" stroke="var(--ink)" stroke-width="1.2" opacity=".5"/>`;
+ d+=T(302,252,'dupes',{a:'middle',s:9,c:'#1f1b2e'})+`<text id="lgDn" x="302" y="265" text-anchor="middle" font-family="JetBrains Mono" font-weight="600" font-size="8" fill="#1f1b2e"></text>`;
+ const el=$('ill-demo'); el.setAttribute('viewBox','0 0 420 290'); el.innerHTML=d;
+ const STEPW=['trim','titles','dates','NULLs','fill gaps','dedupe'];
+ window.laundry=(what,v)=>{ const s=el.classList;
+   if(what=='reset'){ s.remove('lg-run','lg-done','lg-dd'); $('lgLed').textContent='press run'; $('lgDial').style.transform=''; $('lgDn').textContent=''; }
+   if(what=='step'){ s.add('lg-run'); $('lgLed').textContent=(v+1)+'/6 '+STEPW[v]; $('lgDial').style.transform=`rotate(${(v+1)*55}deg)`; if(v==5){ s.add('lg-dd'); } }
+   if(what=='done'){ s.remove('lg-run'); s.add('lg-done'); $('lgLed').textContent=v+' clean ✓'; $('lgDial').style.transform='rotate(360deg)'; $('lgDn').textContent=(8-v)+' merged'; }
+ };
 }
-{ // about: desk
- let d=box(0,0,5,3.4,8,rawCol('color-mix(in srgb,var(--panel) 80%,var(--ipo))','color-mix(in srgb,var(--panel) 55%,var(--ipo))','color-mix(in srgb,var(--panel) 35%,var(--ipo))'),-8);
- const ink=rawCol('var(--art)','var(--art)','var(--art)');
- [[.45,.45],[4.0,.45],[.45,2.15],[4.0,2.15]].forEach(([x,y])=>d+=box(x,y,.22,.22,34,ink));
- d+=box(.3,.3,4.1,2.2,5,colOf('--up'),34);
- d+=box(1.7,.75,.3,.3,12,ink,39)+box(.9,.6,1.9,.14,48,ink,51);
- const F=(u,z)=>P(.9+u,.74,z);
- d+=poly([F(.1,55),F(1.8,55),F(1.8,95),F(.1,95)],'#fff');
- const bar=(u,h,c)=>poly([F(.25+u,60),F(.45+u,60),F(.45+u,60+h),F(.25+u,60+h)],c);
- d+=bar(0,12,'var(--ipo)')+bar(.3,22,'var(--wish)')+bar(.6,16,'var(--up)')+bar(.9,28,'var(--cbim)');
- {const [lx,ly]=F(1.55,78); d+=`<circle cx="${lx}" cy="${ly}" r="8" fill="none" stroke="var(--up)" stroke-width="5"/><path d="M${lx} ${ly-8} a8 8 0 0 1 7 11" fill="none" stroke="var(--wish)" stroke-width="5"/>`;}
- d+=box(3.5,.5,.85,.55,6,colOf('--ipo'),39)+box(3.56,.55,.72,.48,6,colOf('--cbim'),45)+box(3.48,.48,.9,.58,6,colOf('--wish'),51);
- d+=cyl(3.1,1.9,9,4.5,16,{l:'var(--wish)',t:shade('--wish',40)},39);
- {const [sx,sy]=P(3.1,1.9,58); d+=`<path class="float" d="M${sx-3} ${sy} q-5 -8 0 -14 q5 -6 0 -12" stroke="var(--ink2)" stroke-width="2" fill="none" stroke-linecap="round"/>`;}
- {const [cx,cy]=P(.9,1.9,39); d+=catAt(cx,cy,1.5);}
- d+=tree(4.7,3.1,.9);
- $('ill-about').innerHTML=d;
+{ // about: a three-panel comic of the work in the paragraph next to it
+ const W=172, H=184, X=[4,188,372];
+ const frame=(x,cap,n)=>`<rect x="${x+4}" y="8" width="${W}" height="${H}" rx="12" fill="var(--ink)"/><rect x="${x}" y="4" width="${W}" height="${H}" rx="12" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.5"/>`+
+   `<circle cx="${x+18}" cy="22" r="10" fill="var(--up)" stroke="var(--ink)" stroke-width="1.8"/><text x="${x+18}" y="26" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="12" fill="#1f1b2e">${n}</text>`+
+   `<text x="${x+W/2}" y="212" text-anchor="middle" font-family="JetBrains Mono" font-weight="600" font-size="10.5" fill="var(--ink2)">${cap}</text>`;
+ let d=frame(X[0],'ask what they need',1)+frame(X[1],'find the duplicate',2)+frame(X[2],'fix it at the source',3);
+ // 1: speech bubbles from people just out of frame, and a notepad filling in
+ {const x=X[0]; d+=`<g class="cm-b1"><path d="M${x+38} 40 h84 a8 8 0 0 1 8 8 v14 a8 8 0 0 1 -8 8 h-60 l-12 10 2 -10 h-14 a8 8 0 0 1 -8 -8 v-14 a8 8 0 0 1 8 -8z" fill="#fff" stroke="var(--ink)" stroke-width="1.8"/><text x="${x+84}" y="59" text-anchor="middle" font-family="Plus Jakarta Sans" font-weight="700" font-size="10.5" fill="#1f1b2e">by project?</text></g>`;
+  d+=`<g class="cm-b2"><path d="M${x+60} 76 h88 a8 8 0 0 1 8 8 v14 a8 8 0 0 1 -8 8 h-14 l4 10 -14 -10 h-64 a8 8 0 0 1 -8 -8 v-14 a8 8 0 0 1 8 -8z" fill="color-mix(in srgb,var(--cbim) 30%,#fff)" stroke="var(--ink)" stroke-width="1.8"/><text x="${x+108}" y="95" text-anchor="middle" font-family="Plus Jakarta Sans" font-weight="700" font-size="10.5" fill="#1f1b2e">every month!</text></g>`;
+  d+=`<g transform="rotate(-4 ${x+70} 150)"><rect x="${x+26}" y="118" width="96" height="62" rx="6" fill="#fff" stroke="var(--ink)" stroke-width="1.8"/><rect x="${x+26}" y="118" width="96" height="12" rx="6" fill="var(--up)" stroke="var(--ink)" stroke-width="1.8"/>`;
+  ['by project','monthly','one total'].forEach((t,k)=>{ d+=`<g class="cm-l" style="--k:${k}"><path d="M${x+34} ${144+k*13} l3 3 5 -6" stroke="var(--cbim)" stroke-width="2.2" fill="none" stroke-linecap="round"/><text x="${x+48}" y="${147+k*13}" font-family="JetBrains Mono" font-weight="600" font-size="8.5" fill="#1f1b2e">${t}</text></g>`; });
+  d+=`</g><g class="cm-pen"><g transform="translate(${x+124} 104) rotate(35)"><rect x="-3.5" y="0" width="7" height="36" rx="1.5" fill="var(--up)" stroke="var(--ink)" stroke-width="1.6"/><path d="M-3.5 36 l3.5 8 3.5 -8z" fill="#f4d7a8" stroke="var(--ink)" stroke-width="1.4"/><rect x="-3.5" y="-5" width="7" height="6" rx="1.5" fill="var(--wish)" stroke="var(--ink)" stroke-width="1.4"/></g></g>`;}
+ // 2: a table where two rows match; the magnifier stops on the second
+ {const x=X[1]; const rows=[['--ipo',.7,.4],['--wish',.5,.8],['--cbim',.9,.3],['--up',.4,.6],['--wish',.5,.8],['--proj',.6,.5]];
+  d+=`<rect x="${x+22}" y="44" width="128" height="${rows.length*20+10}" rx="6" fill="#fff" stroke="var(--ink)" stroke-width="1.8"/>`;
+  rows.forEach(([c,a,b],k)=>{ const y=52+k*20, dup=(k==1||k==4);
+   d+=`<rect class="${dup?'cm-dup':''}" x="${x+26}" y="${y-2}" width="120" height="18" rx="4" fill="transparent"/><circle cx="${x+36}" cy="${y+7}" r="4" fill="var(${c})" stroke="var(--ink)" stroke-width="1.2"/><rect x="${x+46}" y="${y+4}" width="${a*50}" height="6" rx="3" fill="#b9c2d0"/><rect x="${x+102}" y="${y+4}" width="${b*36}" height="6" rx="3" fill="#b9c2d0"/>`; });
+  d+=`<g class="cm-2x"><rect x="${x+124}" y="128" width="30" height="20" rx="6" fill="var(--wish)" stroke="var(--ink)" stroke-width="1.8"/><text x="${x+139}" y="142" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="12" fill="#fff">2×</text></g>`;
+  d+=`<g class="cm-mag"><circle cx="${x+86}" cy="60" r="17" fill="color-mix(in srgb,var(--water,#6cc6ff) 25%,transparent)" stroke="var(--ink)" stroke-width="3"/><path d="M${x+98} 72 l14 14" stroke="var(--ink)" stroke-width="6" stroke-linecap="round"/></g>`;}
+ // 3: next month's page turns over, and the report needs no hand fix
+ {const x=X[2];
+  d+=`<rect x="${x+40}" y="44" width="92" height="84" rx="8" fill="#fff" stroke="var(--ink)" stroke-width="1.8"/><rect x="${x+40}" y="44" width="92" height="22" rx="8" fill="var(--wish)" stroke="var(--ink)" stroke-width="1.8"/>`;
+  d+=`<text x="${x+86}" y="60" text-anchor="middle" font-family="JetBrains Mono" font-weight="600" font-size="10" fill="#fff">next month</text><text x="${x+86}" y="110" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="34" fill="#1f1b2e">1</text>`;
+  d+=`<g class="cm-page" style="transform-origin:${x+86}px 44px"><rect x="${x+40}" y="44" width="92" height="84" rx="8" fill="#fff" stroke="var(--ink)" stroke-width="1.8"/><rect x="${x+40}" y="44" width="92" height="22" rx="8" fill="var(--ipo)" stroke="var(--ink)" stroke-width="1.8"/><text x="${x+86}" y="60" text-anchor="middle" font-family="JetBrains Mono" font-weight="600" font-size="10" fill="#fff">this month</text><text x="${x+86}" y="110" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="34" fill="#1f1b2e">31</text></g>`;
+  d+=`<path d="M${x+58} 40 v10 M${x+114} 40 v10" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>`;
+  d+=`<g class="cm-stamp"><rect x="${x+26}" y="142" width="120" height="30" rx="8" fill="color-mix(in srgb,var(--cbim) 22%,var(--panel))" stroke="var(--cbim)" stroke-width="2.4"/><path d="M${x+36} 157 l4 4 8 -9" stroke="var(--cbim)" stroke-width="2.6" fill="none" stroke-linecap="round"/><text x="${x+94}" y="161" text-anchor="middle" font-family="JetBrains Mono" font-weight="600" font-size="9" fill="var(--ink)">no spreadsheet fix</text></g>`;}
+ const el=$('ill-about'); el.setAttribute('viewBox','0 0 552 222'); el.innerHTML=d;
 }
 { // contact: mailbox
  let d=slab(3,3);
@@ -826,19 +893,19 @@ function draw(){
   }).join('')+'</tr>').join('');
 }
 function drawSteps(cur,c){ $('steps').innerHTML=STEPS.map((s,i)=>`<li class="${i<cur?'done':i==cur?'run':''}"><span>${i<cur?'✓':i==cur?'›':'·'}</span><span>${esc(s.n)}${c[i]!=null?` (${c[i]})`:''}</span></li>`).join(''); }
-function reset(){ done=false; fresh(); draw(); drawSteps(-1,[]); $('meta').textContent='8 rows · 3 sources'; $('res').textContent=''; $('run').disabled=false; $('reset').disabled=true; $('status').textContent='The mess is staged. The clean output is real.'; }
+function reset(){ window.laundry&&laundry('reset'); done=false; fresh(); draw(); drawSteps(-1,[]); $('meta').textContent='8 rows · 3 sources'; $('res').textContent=''; $('run').disabled=false; $('reset').disabled=true; $('status').textContent='The mess is staged. The clean output is real.'; }
 async function run(){
   $('run').disabled=true; $('reset').disabled=true;
   const c=[]; let fixed=0, merged=0;
   for(let i=0;i<STEPS.length;i++){
-    drawSteps(i,c); $('status').textContent='running: '+STEPS[i].n;
+    drawSteps(i,c); window.laundry&&laundry('step',i); $('status').textContent='running: '+STEPS[i].n;
     rows.forEach(r=>r.ch.clear()); const s=STEPS[i]; let n=0;
     if(s.dedupe){ const seen=new Set(); rows.forEach(r=>{const k=r.org+'|'+r.role+'|'+r.start; if(seen.has(k)){r.drop=true;n++}else seen.add(k)}); merged=n; c[i]=n+' dropped'; }
     else { rows.forEach(r=>{const u=s.f(r,rows); for(const k in u){ if(u[k]!==r[k]){r[k]=u[k];r.ch.add(k);n++} }}); fixed+=n; c[i]=n+(n==1?' cell':' cells'); }
     draw(); await wait(1100);
   }
   rows=rows.filter(r=>!r.drop); rows.forEach(r=>{r.ch.clear(); r.src='career'}); done=true;
-  draw(); drawSteps(STEPS.length,c);
+  draw(); drawSteps(STEPS.length,c); window.laundry&&laundry('done',rows.length);
   $('meta').textContent=rows.length+' rows · 1 source of truth';
   $('status').textContent='Clean. Click a row to open that building in the town.';
   $('res').textContent=`8 in → ${rows.length} out · ${fixed} cells fixed · ${merged} duplicates merged`;
