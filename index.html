@@ -509,8 +509,14 @@ at(...OFF.lake); ground+=poly([P(6.2,6.2),P(10.2,6.2),P(10.2,14.6),P(6.2,14.6)],
 at(...OFF.nyc); let nyc='';
 nyc+=poly([P(1.6,8.3),P(4.9,8.3),P(4.9,9.4),P(1.6,9.4)],'var(--road)')+poly([P(2.7,7),P(3.8,7),P(3.8,10.9),P(2.7,10.9)],'var(--road)');
 nyc+=`<path d="M${P(1.8,8.85)} L${P(2.6,8.85)} M${P(3.9,8.85)} L${P(4.8,8.85)} M${P(3.25,7.2)} L${P(3.25,8.2)} M${P(3.25,9.5)} L${P(3.25,10.7)}" stroke="#fff" stroke-width="2" stroke-dasharray="6 6"/>`;
-nyc+=box(2.75,8.45,.55,.35,9,colOf('--wish'),1)+box(3.35,8.55,.35,.55,9,colOf('--ipo'),1);
-const [bx,by]=P(3.32,8.6,14); nyc+=`<path d="M${bx} ${by-10} l3 7 7 -3 -4 7 7 3 -8 2 2 8 -7 -5 -5 6 -1 -8 -8 -1 6 -5 -4 -7 8 2z" fill="#ffd23f" stroke="var(--art)" stroke-width="1.4"/>`;
+// the fender-bender: a red car crossing east-west gets T-boned by a blue car coming up from the south (cars never get snow)
+{const wheel=(x,y)=>{const [wx,wy]=P(x,y,2.2); return `<ellipse cx="${wx.toFixed(1)}" cy="${wy.toFixed(1)}" rx="3.2" ry="2.4" fill="#1b1a24"/>`;};
+ const car=(x,y,w,d,col,cab,glass)=>{ const z=1.6; let c=box(x,y,w,d,7,colOf(col),z)+box(x+cab[0],y+cab[1],cab[2],cab[3],5.5,rawCol(glass,shade(col,-10),shade(col,-25)),z+7);
+  return c.replace(/<polygon class="snowcap"[^>]*\/>/g,''); };
+ const A=car(2.55,8.5,.95,.42,'--wish',[.25,.05,.45,.32],'#cfe9ff'), B=car(3.05,8.98,.42,.9,'--ipo',[.05,.28,.32,.42],'#cfe9ff');
+ nyc+=`<path d="M${P(2.0,8.71,0)} L${P(2.5,8.71,0)} M${P(3.26,10.4,0)} L${P(3.26,9.95,0)}" stroke="#1b1a24" stroke-width="2.2" stroke-linecap="round" opacity=".35"/>`;
+ nyc+=wheel(2.7,8.92)+wheel(3.35,8.92)+A+wheel(3.47,9.1)+wheel(3.47,9.75)+wheel(3.05,9.85)+B;}
+const [bx,by]=P(3.25,8.93,12); nyc+=`<path d="M${bx} ${by-10} l3 7 7 -3 -4 7 7 3 -8 2 2 8 -7 -5 -5 6 -1 -8 -8 -1 6 -5 -4 -7 8 2z" fill="#ffd23f" stroke="var(--art)" stroke-width="1.4"/>`;
 const [tx,ty]=P(4.05,8.05); nyc+=`<path d="M${tx} ${ty} v-46" stroke="var(--art)" stroke-width="3"/><rect x="${tx-6}" y="${ty-66}" width="12" height="26" rx="4" fill="var(--art)"/><circle cx="${tx}" cy="${ty-59}" r="3.5" fill="#ff4d4d" class="blink"/><circle cx="${tx}" cy="${ty-48}" r="3.5" fill="#39d98a"/>`;
 addFlat(13,wrapB('nyc',nyc,[3.25,8.85,62])); at();
 
