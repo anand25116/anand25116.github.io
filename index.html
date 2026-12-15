@@ -169,7 +169,7 @@ button:focus-visible,a:focus-visible,.bld:focus-visible{outline:3px solid var(--
  --leafc:color-mix(in srgb,var(--leaf),#0b1a33 calc(var(--night)*38%));--leaf2c:color-mix(in srgb,var(--leaf2),#0b1a33 calc(var(--night)*38%))}
 .leaf{fill:color-mix(in srgb,var(--cbim) 55%,#1f5d2e)}.townsvg .leaf{fill:var(--leafc)}.townsvg .leaf.l2{fill:var(--leaf2c)}
 .snowcap{fill:#f4f8fd;opacity:0;pointer-events:none}.townsvg .snowcap{fill:var(--snowc);opacity:var(--snow)}
-.townsvg .tufts{opacity:calc(1 - var(--snow)*.9)}
+.townsvg .gridl{opacity:calc(1 - var(--snow)*.9)}.townsvg .tufts{opacity:calc(1 - var(--snow)*.9)}
 .townsvg .litter{opacity:var(--litter)}.townsvg .litter ellipse{fill:var(--leaf2c)}.townsvg .litter ellipse:nth-child(even){fill:var(--leafc)}
 
 .townsvg .rainclouds{opacity:var(--overcast)}.townsvg .gloom{opacity:calc(var(--overcast)*.13);pointer-events:none}
@@ -497,7 +497,7 @@ const wrapB=(id,inner,pinXYZ)=>`<g class="bld" id="b-${id}" data-id="${id}" tabi
 
 // ground
 let ground=box(0,0,N,N,18,rawCol('var(--gtop,var(--grass))','var(--soil)','var(--soil2)'),-18), groundLitter='';
-for(let i=1;i<N;i++){ ground+=`<path d="M${P(i,0)} L${P(i,N)}" stroke="var(--gtuft,var(--grass2))" stroke-width="1" opacity=".6"/><path d="M${P(0,i)} L${P(N,i)}" stroke="var(--gtuft,var(--grass2))" stroke-width="1" opacity=".6"/>`; }
+ground+='<g class="gridl">'; for(let i=1;i<N;i++){ ground+=`<path d="M${P(i,0)} L${P(i,N)}" stroke="var(--gtuft,var(--grass2))" stroke-width="1" opacity=".6"/><path d="M${P(0,i)} L${P(N,i)}" stroke="var(--gtuft,var(--grass2))" stroke-width="1" opacity=".6"/>`; } ground+='</g>';
 {const T=[P(0,0,0),P(N,0,0),P(N,N,0),P(0,N,0)]; ground+=`<polygon points="${pts(T)}" fill="url(#grainP)" opacity=".9"/>`;
  let sd=11; const rnd=()=>{sd=(sd*9301+49297)%233280; return sd/233280;};
  ground+='<g class="tufts">'; for(let k=0;k<260;k++){ const [tx,ty]=P(rnd()*N,rnd()*N,0); ground+=`<path d="M${(tx-3).toFixed(1)} ${ty.toFixed(1)} l2 -5 1 5 2 -4 1 4" fill="none" stroke="var(--grass2)" stroke-width="1.2" stroke-linecap="round"/>`; } ground+='</g>';
