@@ -309,7 +309,7 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
     <div class="stage" id="town">
       <div class="lcol">
         <div class="intro">
-          <h1>I build the <span class="u">plumbing</span> behind the dashboards.</h1>
+          <h1>Most of my job happens <span class="u">before the chart.</span></h1>
           <div>
             <p>I'm a data engineer at <b>Rutgers Institutional Planning &amp; Operations</b> and an M.S. Computer Science student at Rutgers.</p>
             <p>Below is my work as a small town. Every building is a job or project. The pipes carry each job's data into a lakehouse in the middle, which feeds the Power BI billboard out front. The projects around it are pipelines and models I built myself or with classmates. <b>Click a building to open its report.</b></p>
@@ -348,7 +348,7 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
 </section>
 
 <section class="blk" id="about">
-  <h2 class="t">The person behind the pipes</h2>
+  <h2 class="t">Hi, I'm Anand</h2>
   <div class="about">
     <div>
       <p>The part of data work I like is the part people skip. Sitting with the utility managers and engineers who will use a report and writing down what they actually need. Finding the duplicate record that throws off a monthly total. Writing the SQL model so next month's report doesn't need a spreadsheet fix.</p>
@@ -689,7 +689,7 @@ function home(){
   return `<span class="tag">town overview</span><h2>Welcome to town</h2>
    <p class="org">4 jobs pipe data into the lakehouse in the middle, and it feeds the Power BI billboard. ${Object.values(IT).filter(i=>i.k=='proj').length} side projects live around it.</p>
    <div class="kp"><div><b>${mo}</b><span>months of work so far</span></div><div><b>4</b><span>jobs</span></div><div><b>${Object.values(IT).filter(i=>i.k=='proj').length}</b><span>projects</span></div></div>
-   <h3>Jobs (piped in)</h3><ul class="lst">${jobs.map(([id,i])=>`<li><button type="button" data-open="${id}">${sw(id)}${esc(i.sh)}<small>${fm(i.s)} →</small></button></li>`).join('')}</ul>
+   <h3>Jobs</h3><ul class="lst">${jobs.map(([id,i])=>`<li><button type="button" data-open="${id}">${sw(id)}${esc(i.sh)}<small>${fm(i.s)} →</small></button></li>`).join('')}</ul>
    <h3>Projects (around town)</h3><ul class="lst">${Object.entries(IT).filter(([,i])=>i.k=='proj').map(([id,i])=>`<li><button type="button" data-open="${id}">${sw(id)}${esc(i.n)}<small>${esc(i.w)}</small></button></li>`).join('')}</ul>`;
 }
 function dash(id){
