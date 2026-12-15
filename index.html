@@ -37,7 +37,6 @@
 /* seasons: set on <html data-season data-wx>; numbers and colours are registered so they can fade */
 @property --snow{syntax:'<number>';inherits:true;initial-value:0}
 @property --overcast{syntax:'<number>';inherits:true;initial-value:0}
-@property --rays{syntax:'<number>';inherits:true;initial-value:0}
 @property --litter{syntax:'<number>';inherits:true;initial-value:0}
 @property --sgp{syntax:'<number>';inherits:true;initial-value:0}
 @property --sgc{syntax:'<color>';inherits:true;initial-value:#9fdc6e}
@@ -156,12 +155,12 @@ button:focus-visible,a:focus-visible,.bld:focus-visible{outline:3px solid var(--
 
 
 /* ---------- seasons ---------- */
-:root{--leaf:color-mix(in srgb,#14b89a 55%,#1f5d2e);--leaf2:color-mix(in srgb,#14b89a 55%,#1f5d2e);--sgc:#8fd65a;--sgp:12;--rays:1;--snow:0;--litter:0;--overcast:0}
-:root[data-season=winter]{--leaf:#3d6656;--leaf2:#476f5d;--sgc:#eef3f9;--sgp:90;--snow:1;--rays:0}
-:root[data-season=spring]{--leaf:#f39dbd;--leaf2:#ffc4d6;--sgc:#c4f08f;--sgp:28;--rays:0;--litter:.75}
-:root[data-season=fall]{--leaf:#e0612c;--leaf2:#f0a030;--sgc:#d9b25c;--sgp:40;--rays:0;--litter:1}
-:root[data-wx=rain]{--overcast:1;--rays:0}:root[data-wx=snow]{--overcast:.5}
-:root.stx{transition:--snow 1.4s,--overcast 1.4s,--rays 1.4s,--litter 1.4s,--sgp 1.4s,--sgc 1.4s,--leaf 1.4s,--leaf2 1.4s}
+:root{--leaf:color-mix(in srgb,#14b89a 55%,#1f5d2e);--leaf2:color-mix(in srgb,#14b89a 55%,#1f5d2e);--sgc:#8fd65a;--sgp:12;--snow:0;--litter:0;--overcast:0}
+:root[data-season=winter]{--leaf:#3d6656;--leaf2:#476f5d;--sgc:#eef3f9;--sgp:90;--snow:1}
+:root[data-season=spring]{--leaf:#f39dbd;--leaf2:#ffc4d6;--sgc:#c4f08f;--sgp:28;--litter:.75}
+:root[data-season=fall]{--leaf:#e0612c;--leaf2:#f0a030;--sgc:#d9b25c;--sgp:40;--litter:1}
+:root[data-wx=rain]{--overcast:1}:root[data-wx=snow]{--overcast:.5}
+:root.stx{transition:--snow 1.4s,--overcast 1.4s,--litter 1.4s,--sgp 1.4s,--sgc 1.4s,--leaf 1.4s,--leaf2 1.4s}
 .townsvg{--gtop:color-mix(in srgb,var(--grass),color-mix(in srgb,var(--sgc),#16233a calc(var(--night)*68%)) calc(var(--sgp)*1%));
  --gtuft:color-mix(in srgb,var(--grass2),color-mix(in srgb,var(--sgc),#0e1a2c calc(var(--night)*70%)) calc(var(--sgp)*.8%));
  --snowc:color-mix(in srgb,#f4f8fd,#22344f calc(var(--night)*55%));
@@ -172,7 +171,7 @@ button:focus-visible,a:focus-visible,.bld:focus-visible{outline:3px solid var(--
 .snowcap{fill:#f4f8fd;opacity:0;pointer-events:none}.townsvg .snowcap{fill:var(--snowc);opacity:var(--snow)}
 .townsvg .tufts{opacity:calc(1 - var(--snow)*.9)}
 .townsvg .litter{opacity:var(--litter)}.townsvg .litter ellipse{fill:var(--leaf2c)}.townsvg .litter ellipse:nth-child(even){fill:var(--leafc)}
-.townsvg .rays{opacity:var(--rays)}.townsvg .rays path{stroke:#ffd75e;stroke-width:5;stroke-linecap:round}
+
 .townsvg .rainclouds{opacity:var(--overcast)}.townsvg .gloom{opacity:calc(var(--overcast)*.13);pointer-events:none}
 .sky{isolation:isolate}
 .sky::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:calc(var(--overcast)*.6);
@@ -691,7 +690,7 @@ const LAMPS=[[7.4,7.9],[13.0,12.8],[7.9,13.4],[12.9,6.6],[6.2,4.6],[15.0,16.4]];
 let lamps=''; LAMPS.forEach(([x,y])=>{ const [lx,ly]=P(x,y,0);
   lamps+=`<ellipse class="nightonly" cx="${lx}" cy="${ly}" rx="46" ry="23" fill="url(#pool)"/>`; });
 let lampPosts=''; LAMPS.forEach(([x,y])=>add(x+y,(()=>{const [lx,ly]=P(x,y,0); return `<g><path d="M${lx} ${ly} v-30" stroke="var(--art)" stroke-width="2.5"/><circle cx="${lx}" cy="${ly-32}" r="4.5" fill="#ffe7a8" stroke="var(--art)" stroke-width="1.2"/><circle class="nightonly" cx="${lx}" cy="${ly-32}" r="12" fill="url(#pool)"/></g>`;})()));
-const sky=`<g class="dayonly sun"><g class="rays">${[0,45,90,135,180,225,270,315].map(a=>{const c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180);return `<path d="M${(560+c*44).toFixed(1)} ${(-10+s*44).toFixed(1)} L${(560+c*60).toFixed(1)} ${(-10+s*60).toFixed(1)}"/>`;}).join('')}</g><circle cx="560" cy="-10" r="70" fill="url(#sunG)"/><circle class="sunred" cx="560" cy="-10" r="70" fill="url(#sunR)"/></g><g class="nightonly moon"><circle cx="560" cy="-10" r="90" fill="url(#halo)"/><circle cx="560" cy="-10" r="24" fill="#f4f1e6" mask="url(#moonCut)"/></g>`;
+const sky=`<g class="dayonly sun"><circle cx="560" cy="-10" r="70" fill="url(#sunG)"/><circle class="sunred" cx="560" cy="-10" r="70" fill="url(#sunR)"/></g><g class="nightonly moon"><circle cx="560" cy="-10" r="90" fill="url(#halo)"/><circle cx="560" cy="-10" r="24" fill="#f4f1e6" mask="url(#moonCut)"/></g>`;
 const clouds=`<g class="cloud"><g transform="translate(-480 -30)" fill="var(--cloudc,var(--cloud))" stroke="var(--art)" stroke-width="1.6"><path d="M0 30 q0 -22 26 -20 q8 -20 34 -12 q24 -10 30 14 q22 2 18 18z"/></g></g><g class="cloud c2"><g transform="translate(-300 -60) scale(.8)" fill="var(--cloudc,var(--cloud))" stroke="var(--art)" stroke-width="1.6"><path d="M0 30 q0 -22 26 -20 q8 -20 34 -12 q24 -10 30 14 q22 2 18 18z"/></g></g>`;
 // rain/snow days: a low bank of grey clouds, then the falling layer drawn over the town
 const CL='M0 30 q0 -22 26 -20 q8 -20 34 -12 q24 -10 30 14 q22 2 18 18z';
