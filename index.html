@@ -74,11 +74,17 @@ button:focus-visible,a:focus-visible,.bld:focus-visible{outline:3px solid var(--
 .intro p b{color:var(--ink)}
 @media (max-width:860px){ .intro{grid-template-columns:1fr;gap:14px} }
 
-.stage{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start;padding:10px 0 40px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:stretch;padding:20px 0 40px}
+.lcol{min-width:0}
+@media (min-width:1001px){ .lcol .intro{grid-template-columns:1fr;gap:16px;padding:6px 0 10px} .lcol .intro p{max-width:66ch} }
 @media (max-width:1000px){ .stage{grid-template-columns:1fr} }
+/* desktop: the overview card runs beside the intro and the town and is exactly as tall as that column, so neither side leaves a gap; longer building reports scroll inside the card */
+@media (min-width:1001px){ .stage>.insp{position:relative;top:auto;height:0;min-height:100%;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent} }
 .town{position:relative}
-.tscroll{overflow-x:auto;overflow-y:hidden;padding-top:36px;contain:paint;-webkit-overflow-scrolling:touch}
-.town svg{display:block;width:100%;min-width:940px;height:auto;overflow:visible}
+.tscroll{overflow:hidden;padding-top:36px;contain:paint}
+.town svg{display:block;width:100%;height:auto;overflow:visible}
+/* small screens: the whole town fits the width, so only the picked building keeps its (enlarged) name tag */
+@media (max-width:640px){ .tscroll{padding-top:30px;margin:0 -14px} #city .pin{display:none} #city .bld.sel .pin{display:inline} .bld.sel .pin,.bld.sel:hover .pin{transform:scale(2.1);transform-box:fill-box;transform-origin:50% 100%} }
 .bld{cursor:pointer;transition:opacity .35s,filter .35s}
 .bld:hover .face,.bld.sel .face{filter:brightness(1.08)}
 .bld.dim{opacity:.22;filter:grayscale(.7)}
@@ -150,7 +156,7 @@ button:focus-visible,a:focus-visible,.bld:focus-visible{outline:3px solid var(--
 .tchips{display:flex;flex-wrap:wrap;gap:6px}
 .tchips button{font:600 13.5px var(--sans);border:1.6px solid var(--ink);border-radius:99px;padding:5px 11px;min-height:34px}
 .tchips button:hover{background:var(--line)}
-.lst{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lst{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .lst button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1.6px solid var(--line);border-radius:12px;padding:8px 12px;min-height:44px;font-weight:600}
 .lst button:hover{border-color:var(--ink)}
 .lst small{margin-left:auto;font:400 12.5px var(--mono);color:var(--ink2)}
@@ -250,19 +256,21 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
       <a class="logo" href="#">Anand Patel</a>
       <nav><button type="button" id="dn" class="dn" aria-label="Switch between day and night town">🌙 Night</button><a href="#town">Town</a><a href="projects/">Projects</a><a href="#demo">Demo</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
     </header>
-    <div class="intro">
-      <h1>I build the <span class="u">plumbing</span> behind the dashboards.</h1>
-      <div>
-        <p>I'm a data engineer at <b>Rutgers Institutional Planning &amp; Operations</b> and an M.S. Computer Science student at Rutgers.</p>
-        <p>Below is my work as a small town. Every building is a job or project. The pipes carry each job's data into a lakehouse in the middle, which feeds the Power BI billboard out front. The projects around it are pipelines and models I built myself or with classmates. <b>Click a building to open its report.</b></p>
-      </div>
-    </div>
     <div class="stage" id="town">
-      <div class="town">
-        <span class="hint">tap a building ↓</span>
-        <div class="tscroll" id="tscroll"><svg id="city" viewBox="-680 -80 1360 780" role="img" aria-label="Isometric illustration of a small town. Job buildings: Rutgers IP&amp;O, CBIM lab, Wish Technologies and Upstackers, piped into a central data warehouse that feeds a dashboard billboard. Project buildings: an ACI regime shifts forecast station, a campus marketplace stall, a commit-classifier cottage with a wandering cat, an air-traffic control tower for a Wikipedia article on data stream mining, BookScout, live sentiment newsstand, a Mise en Place kitchen with bronze, silver and gold prep bowls on its sign, an NYC collisions intersection, and a loan office with a credit-risk gauge on its roof for a Lending Club default pipeline."></svg></div>
-        <div class="key" id="key" role="group" aria-label="Light up buildings by skill"><span class="lbl">Map key: where I used</span></div>
-        <div class="kmsg" id="kmsg" aria-live="polite"></div>
+      <div class="lcol">
+        <div class="intro">
+          <h1>I build the <span class="u">plumbing</span> behind the dashboards.</h1>
+          <div>
+            <p>I'm a data engineer at <b>Rutgers Institutional Planning &amp; Operations</b> and an M.S. Computer Science student at Rutgers.</p>
+            <p>Below is my work as a small town. Every building is a job or project. The pipes carry each job's data into a lakehouse in the middle, which feeds the Power BI billboard out front. The projects around it are pipelines and models I built myself or with classmates. <b>Click a building to open its report.</b></p>
+          </div>
+        </div>
+        <div class="town">
+          <span class="hint">tap a building ↓</span>
+          <div class="tscroll" id="tscroll"><svg id="city" viewBox="-680 -80 1360 780" role="img" aria-label="Isometric illustration of a small town. Job buildings: Rutgers IP&amp;O, CBIM lab, Wish Technologies and Upstackers, piped into a central data warehouse that feeds a dashboard billboard. Project buildings: an ACI regime shifts forecast station, a campus marketplace stall, a commit-classifier cottage with a wandering cat, an air-traffic control tower for a Wikipedia article on data stream mining, BookScout, live sentiment newsstand, a Mise en Place kitchen with bronze, silver and gold prep bowls on its sign, an NYC collisions intersection, and a loan office with a credit-risk gauge on its roof for a Lending Club default pipeline."></svg></div>
+          <div class="key" id="key" role="group" aria-label="Light up buildings by skill"><span class="lbl">Map key: where I used</span></div>
+          <div class="kmsg" id="kmsg" aria-live="polite"></div>
+        </div>
       </div>
       <aside class="insp" id="insp" aria-live="polite"></aside>
     </div>
@@ -645,7 +653,7 @@ function countUp(root){ if(reduce) return;
 function open(id){
   cur=id;
   document.querySelectorAll('.bld').forEach(b=>b.classList.toggle('sel',b.dataset.id===id));
-  const I=$('insp'); I.classList.remove('swap'); void I.offsetWidth; I.classList.add('swap');
+  const I=$('insp'); I.classList.remove('swap'); void I.offsetWidth; I.classList.add('swap'); I.scrollTop=0;
   if(!id){ I.innerHTML=home(); countUp(I); return; }
   const i=IT[id];
   $('insp').innerHTML=`<span class="tag">${sw(id)}${i.k=='job'?'job · '+fm(i.s)+' → '+(i.e?fm(i.e):'present'):i.k=='hub'?'architecture · how it fits together':'project · '+esc(i.w)}</span>
@@ -682,16 +690,18 @@ function light(k){
 
 /* =============== events =============== */
 document.addEventListener('click',e=>{
-  const s=e.target.closest('[data-skill]'); if(s){ light(s.dataset.skill); if(s.closest('#insp')) $('town').scrollIntoView({behavior:reduce?'auto':'smooth'}); return; }
+  const s=e.target.closest('[data-skill]'); if(s){ light(s.dataset.skill); if(s.closest('#insp')) document.querySelector('.town').scrollIntoView({behavior:reduce?'auto':'smooth'}); return; }
   const o=e.target.closest('[data-open]'); if(o){ open(o.dataset.open||null); return; }
   const b=e.target.closest('.bld'); if(b){ open(cur===b.dataset.id?null:b.dataset.id); if(innerWidth<1000) $('insp').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'}); }
 });
 $('city').addEventListener('keydown',e=>{ const b=e.target.closest('.bld'); if(b&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); open(b.dataset.id); }});
 open(null);
+/* desktop: the town and its report card sit side by side, so show the whole stage; phones: jump straight to the town */
+function toTown(instant){ (innerWidth>1000?$('town'):document.querySelector('.town')).scrollIntoView({behavior:(reduce||instant)?'auto':'smooth'}); }
+document.querySelectorAll('a[href="#town"]').forEach(a=>a.addEventListener('click',e=>{ if(innerWidth<=1000){ e.preventDefault(); toTown(); history.replaceState(null,'','#town'); } }));
 /* =============== deep link from the projects page: #town-<id> =============== */
-{const m=location.hash.match(/^#town-([a-z]+)$/); if(m&&IT[m[1]]){ open(m[1]); requestAnimationFrame(()=>$('town').scrollIntoView()); }}
+{const m=location.hash.match(/^#town-([a-z]+)$/); if(m&&IT[m[1]]){ open(m[1]); requestAnimationFrame(()=>toTown(true)); }}
 
-{const t=$('tscroll'); if(t.scrollWidth>t.clientWidth) t.scrollLeft=(t.scrollWidth-t.clientWidth)/2;}
 
 
 /* =============== section illustrations =============== */
@@ -801,7 +811,7 @@ async function run(){
   $('reset').disabled=false;
 }
 $('run').addEventListener('click',run); $('reset').addEventListener('click',reset);
-document.addEventListener('click',e=>{ const tr=e.target.closest('tr[data-open]'); if(tr) $('town').scrollIntoView({behavior:reduce?'auto':'smooth'}); });
+document.addEventListener('click',e=>{ const tr=e.target.closest('tr[data-open]'); if(tr) toTown(); });
 reset();
 $('y').textContent=now.getFullYear();
 {const root=document.documentElement, dn=$('dn');
