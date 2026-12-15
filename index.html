@@ -172,16 +172,16 @@ button:focus-visible,a:focus-visible,.bld:focus-visible{outline:3px solid var(--
 .townsvg .gridl{opacity:calc(1 - var(--snow)*.9)}.townsvg .tufts{opacity:calc(1 - var(--snow)*.9)}
 .townsvg .litter{opacity:var(--litter)}.townsvg .litter ellipse{fill:var(--leaf2c)}.townsvg .litter ellipse:nth-child(even){fill:var(--leafc)}
 
-.townsvg .rainclouds{opacity:var(--overcast)}.townsvg .gloom{opacity:calc(var(--overcast)*.13);pointer-events:none}
+.townsvg .rainclouds{opacity:var(--overcast)}
 .sky{isolation:isolate}
 .sky::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:calc(var(--overcast)*.6);
  background:linear-gradient(180deg,color-mix(in srgb,#5f6a7a,#05080e calc(var(--night)*75%)),color-mix(in srgb,#99a2ae,#0b1422 calc(var(--night)*80%)) 55%,transparent 90%)}
-.wx{pointer-events:none}.wx .rain,.wx .flakes{display:none}
+.wxlayer{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}.wxlayer svg{display:block}.wx{pointer-events:none}.wx .rain,.wx .flakes{display:none}
 :root[data-wx=rain] .wx .rain,:root[data-wx=snow] .wx .flakes{display:inline}
-.drop{stroke:color-mix(in srgb,#5d7898,#b9cde4 calc(var(--night)*100%));stroke-width:1.8;stroke-linecap:round;opacity:.7;animation:rainf var(--du) linear var(--de) infinite}
+.drop{transform-box:view-box;stroke:color-mix(in srgb,#5d7898,#b9cde4 calc(var(--night)*100%));stroke-width:1.8;stroke-linecap:round;opacity:.7;animation:rainf var(--du) linear var(--de) infinite}
 .flake{fill:#fff;stroke:#7f9ab8;stroke-width:.7;stroke-opacity:.55;opacity:.95;animation:snowf var(--du) linear var(--de) infinite}
-@keyframes rainf{from{transform:translate(calc(var(--y)*.06),calc(-1*var(--y) - 60px))}to{transform:translate(calc(var(--y)*.06 - 52px),calc(800px - var(--y)))}}
-@keyframes snowf{0%{transform:translate(0,calc(-1*var(--y) - 40px))}50%{transform:translate(-18px,calc(380px - var(--y)))}100%{transform:translate(4px,calc(800px - var(--y)))}}
+@keyframes rainf{from{transform:translate(0,calc(-1*var(--y) - 30px))}to{transform:translate(-40px,calc(var(--h) - var(--y)))}}
+@keyframes snowf{0%{transform:translate(0,calc(-1*var(--y) - 20px))}50%{transform:translate(-18px,calc(var(--h)/2 - var(--y)))}100%{transform:translate(4px,calc(var(--h) - var(--y)))}}
 .seasons{position:absolute;right:8px;top:4px;display:flex;gap:2px;background:var(--panel);border:2px solid var(--ink);border-radius:99px;padding:3px;z-index:2}
 .seasons button{font:600 15px/1 var(--sans);width:34px;height:34px;border-radius:99px;border:0;background:transparent;cursor:pointer;display:grid;place-items:center;transition:background-color .2s,transform .2s var(--ease)}
 .seasons button:hover{transform:translateY(-2px)}
@@ -695,19 +695,22 @@ const clouds=`<g class="cloud"><g transform="translate(-480 -30)" fill="var(--cl
 // rain/snow days: a low bank of grey clouds, then the falling layer drawn over the town
 const CL='M0 30 q0 -22 26 -20 q8 -20 34 -12 q24 -10 30 14 q22 2 18 18z';
 const rainClouds=`<g class="rainclouds" aria-hidden="true">${[[-620,-62,1.3],[-420,-40,1.6],[-180,-66,1.4],[60,-44,1.7],[300,-64,1.3],[470,-30,1.5]].map(([x,y,k],i)=>`<g class="cloud${i%2?' c2':''}"><path transform="translate(${x} ${y}) scale(${k})" d="${CL}" fill="var(--cloudc)" stroke="var(--art)" stroke-width="1.2"/></g>`).join('')}</g>`;
-let wx='<linearGradient id="gloomG" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#2c3747"/><stop offset="1" stop-color="#2c3747" stop-opacity="0"/></linearGradient><rect class="gloom" x="-700" y="-100" width="1400" height="820" fill="url(#gloomG)"/><g class="wx" aria-hidden="true"><g class="rain">';
-{let sd=3; const r=()=>{sd=(sd*9301+49297)%233280; return sd/233280;};
- const nd=LITE?36:70, nf=LITE?22:40;
- for(let i=0;i<nd;i++){ const x=-700+r()*1440, y=r()*780; wx+=`<path class="drop" d="M${x.toFixed(0)} ${y.toFixed(0)} l-4 14" style="--y:${y.toFixed(0)}px;--du:${(.7+r()*.35).toFixed(2)}s;--de:-${(r()*2).toFixed(2)}s"/>`; }
- wx+='</g><g class="flakes">';
- for(let i=0;i<nf;i++){ const x=-700+r()*1440, y=r()*780; wx+=`<circle class="flake" cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(1.6+r()*1.8).toFixed(1)}" style="--y:${y.toFixed(0)}px;--du:${(11+r()*8).toFixed(1)}s;--de:-${(r()*19).toFixed(1)}s"/>`; }
- wx+='</g></g>';}
+// rain/snow falls across the whole sky behind the page content, so it reads as weather and not a box around the town
+{const sky=document.querySelector('.sky'), L=document.createElement('div'); L.className='wxlayer'; L.setAttribute('aria-hidden','true'); sky.prepend(L);
+ const build=()=>{ const W=sky.clientWidth, H=sky.clientHeight; let sd=3; const r=()=>{sd=(sd*9301+49297)%233280; return sd/233280;};
+  const area=W*H/1e6, nd=Math.round(Math.min(LITE?40:110,area*(LITE?22:34))), nf=Math.round(Math.min(LITE?26:60,area*(LITE?14:20)));
+  let h=`<svg class="wx" width="100%" height="100%"><g class="rain">`;
+  for(let i=0;i<nd;i++){ const x=(r()*104-2).toFixed(1), y=(r()*H).toFixed(0); h+=`<line class="drop" x1="${x}%" y1="${y}" x2="${x}%" y2="${+y+14}" style="--y:${y}px;--du:${(.75+r()*.4).toFixed(2)}s;--de:-${(r()*2).toFixed(2)}s"/>`; }
+  h+='</g><g class="flakes">';
+  for(let i=0;i<nf;i++){ const x=(r()*100).toFixed(1), y=(r()*H).toFixed(0); h+=`<circle class="flake" cx="${x}%" cy="${y}" r="${(1.6+r()*1.8).toFixed(1)}" style="--y:${y}px;--du:${(13+r()*9).toFixed(1)}s;--de:-${(r()*22).toFixed(1)}s"/>`; }
+  L.innerHTML=h+'</g></svg>'; L.style.setProperty('--h',H+'px'); };
+ build(); let rt; let lastW=sky.clientWidth; addEventListener('resize',()=>{ if(sky.clientWidth===lastW) return; lastW=sky.clientWidth; clearTimeout(rt); rt=setTimeout(build,250); });}
 let stars='<g class="stars">'; for(let i=0;i<52;i++){ stars+=`<circle cx="${(-660+((i*137)%1320)).toFixed(0)}" cy="${(-70+((i*71)%170)).toFixed(0)}" r="${(i%3)*.6+.8}" fill="#fff"/>`; } stars+='</g>';
 // two birds that cross the sky near the clouds (day), and a layer the night's shooting stars are drawn into
 const bird=(cls,x,y,sc)=>`<g class="bird ${cls}"><g transform="translate(${x} ${y}) scale(${sc})"><g class="bob"><path class="wing" d="M-11 0 q5 -7 11 0 q6 -7 11 0"/></g></g></g>`;
 const birds=`<g class="birds" aria-hidden="true">${bird('b1',-40,-56,1.7)}${bird('b2',-6,-34,1.35)}</g><g class="shoots" id="shoots" aria-hidden="true"></g>`;
 parts.sort((a,b)=>a.o-b.o);
-$('city').innerHTML=DEFS+sky+stars+birds+clouds+rainClouds+`<g>${ground}${groundLitter}</g>${lamps}`+parts.map(p=>p.s).join('')+wx;
+$('city').innerHTML=DEFS+sky+stars+birds+clouds+rainClouds+`<g>${ground}${groundLitter}</g>${lamps}`+parts.map(p=>p.s).join('');
 {const box=$('seasons'); SEASON.sync();
  box.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.s) SEASON.set(b.dataset.s); else SEASON.toggleWx(); });
  if(!LITE&&!reduce) requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('stx')));}
