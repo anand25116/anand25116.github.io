@@ -311,6 +311,15 @@ footer{padding:40px 0 60px;color:var(--ink2);font-size:14.5px}
       <p class="note" id="who-note"></p>
       <details class="tbl"><summary>Show data as table</summary><div class="tw"><table id="who-tbl"></table></div></details>
     </div>
+
+    <div class="card" id="veh-card" hidden>
+      <h3>What was involved</h3>
+      <p class="take" id="veh-take"></p>
+      <div class="ctl" id="veh-ctl" role="group" aria-label="Vehicle measure"></div>
+      <div id="veh"></div>
+      <p class="note" id="veh-note"></p>
+      <details class="tbl"><summary>Show data as table</summary><div class="tw"><table id="veh-tbl"></table></div></details>
+    </div>
   </section>
 
   <section>
@@ -344,7 +353,7 @@ const mon=m=>new Date(m+'T00:00:00').toLocaleDateString('en-US',{month:'short',y
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
 let D=null, boro='ALL';
-const state={trend:'crashes',heat:'crashes',map:'crashes',fac:'crashes',who:'injured'};
+const state={trend:'crashes',heat:'crashes',map:'crashes',fac:'crashes',who:'injured',veh:'crashes'};
 
 function rows(t){ const c=t.columns; return t.rows.map(r=>Object.fromEntries(c.map((k,i)=>[k,r[i]]))); }
 function el(tag,attrs={},parent){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
@@ -586,6 +595,40 @@ function map(){
   $('map-take').textContent=`The worst 5% of squares in ${boroLabel()} hold ${fp(share,0)} of its ${key==='crashes'?'crashes':'pedestrian and cyclist casualties'}. Danger is concentrated, which is what makes it fixable.`;
 }
 
+/* ---------- vehicles ---------- */
+// The first vehicle on each crash report, grouped into buckets by the pipeline's mart_vehicles.
+function vehicles(){
+  if(!D.vehiclesR) return;
+  const agg=new Map();
+  D.vehiclesR.filter(inBoro).forEach(r=>{ const a=agg.get(r.vehicle_group)||{g:r.vehicle_group,c:0,i:0,p:0,k:0,vru:0,mo:0}; a.c+=r.crashes; a.i+=r.injury_crashes; a.p+=r.persons_injured; a.k+=r.persons_killed; a.vru+=r.pedestrian_casualties+r.cyclist_casualties; a.mo+=r.motorist_casualties; agg.set(a.g,a); });
+  const all=[...agg.values()], total=all.reduce((a,r)=>a+r.c,0);
+  const SKIP=['Not recorded'], nr=all.filter(r=>SKIP.includes(r.g)).reduce((a,r)=>a+r.c,0);
+  const known=all.filter(r=>!SKIP.includes(r.g)), knownC=known.reduce((a,r)=>a+r.c,0);
+  const m=state.veh, val=r=>m==='crashes'?r.c:m==='vru'?r.vru:pct(r.i,r.c);
+  const list=known.slice().sort((a,b)=>val(b)-val(a));
+  const W=460,rh=30,ml=200,mr=70,H=list.length*rh+4;
+  const s=svgRoot(W,H,'Crashes by the type of the first vehicle');
+  const max=Math.max(...list.map(val))||1;
+  list.forEach((r,i)=>{ const v=val(r);
+    const g=el('g',{class:'bar-row',tabindex:0},s);
+    txt(g,ml-10,i*rh+rh/2+4,r.g,{'text-anchor':'end',fill:'var(--ink)','font-family':'var(--sans)','font-size':12.5});
+    const w=Math.max(2,(W-ml-mr)*v/max);
+    el('path',{d:`M${ml},${i*rh+5} h${Math.max(0,w-4)} a4,4 0 0 1 4,4 v${rh-18} a4,4 0 0 1 -4,4 h${-Math.max(0,w-4)} z`,fill:'var(--s1)',class:'bar'},g);
+    txt(g,ml+w+6,i*rh+rh/2+4,m==='rate'?fp(v,0):fmt(v),{class:'vlabel'});
+    el('rect',{x:0,y:i*rh,width:W,height:rh,fill:'transparent'},g);
+    const show=ev=>showTip(ev,r.g,[[fmt(r.c),' crashes'],[fp(pct(r.i,r.c)),' had an injury'],[fmt(r.vru),' pedestrians & cyclists hurt or killed'],[fmt(r.mo),' motorists hurt or killed'],[fmt(r.k),' people killed']]);
+    g.addEventListener('pointermove',show); g.addEventListener('focus',show); g.addEventListener('pointerleave',hideTip); g.addEventListener('blur',hideTip);
+  });
+  $('veh').replaceChildren(s);
+  const top=list[0], A={'Car or SUV':'a car or SUV','Truck or van':'a truck or van','Taxi or for-hire':'a taxi or for-hire car','Bike, e-bike or scooter':'a bike, e-bike or scooter','Bus':'a bus','Motorcycle':'a motorcycle','Other':'another kind of vehicle'}, an=g=>A[g]||g.toLowerCase();
+  if(top) $('veh-take').textContent=m==='crashes'
+    ? `${top.g} ${top.g.endsWith('s')?'are':'is'} the first vehicle listed in ${fp(pct(top.c,knownC),0)} of crashes where the type was recorded.`
+    : m==='vru' ? `Crashes where the first vehicle is ${an(top.g)} account for ${fp(pct(top.vru,known.reduce((a,r)=>a+r.vru,0)),0)} of pedestrians and cyclists hurt or killed.`
+    : `Crashes where the first vehicle is ${an(top.g)} hurt someone ${fp(pct(top.i,top.c),0)} of the time, against ${fp(pct(all.reduce((a,r)=>a+r.i,0),total),0)} for crashes overall.`;
+  $('veh-note').textContent=`Only the first vehicle on each report is counted (a crash can list up to five). The city records vehicle type as free text, so the pipeline groups hundreds of spellings into these buckets. ${fp(pct(nr,total),0)} of crashes have no type recorded and are left out.${m==='crashes'?'':' When the first vehicle is a bike or scooter, the cyclist hurt is often its own rider.'}`;
+  table('veh-tbl',['First vehicle','Crashes','Injury rate','Pedestrians & cyclists hurt','Motorists hurt','Killed'],list.map(r=>[r.g,fmt(r.c),fp(pct(r.i,r.c)),fmt(r.vru),fmt(r.mo),fmt(r.k)]));
+}
+
 /* ---------- factors ---------- */
 function factors(){
   const agg=new Map();
@@ -822,7 +865,7 @@ function units(){
 new IntersectionObserver((es,ob)=>{ es.forEach(e=>{ if(e.isIntersecting){ unitsSeen=true; if(unitsPending){ unitsPending(); unitsPending=null; } ob.disconnect(); } }); },{threshold:.3}).observe(document.getElementById('units'));
 
 /* ---------- wiring ---------- */
-function renderAll(){ boroughs(); trend(); heat(); map(); factors(); who(); units(); }
+function renderAll(){ boroughs(); trend(); heat(); map(); factors(); who(); units(); vehicles(); }
 function boroCtl(){
   const box=$('boro-ctl'); box.querySelectorAll('button').forEach(b=>b.remove());
   BOROS.forEach(b=>{ const btn=document.createElement('button'); btn.type='button'; btn.className='seg'; btn.textContent=b==='ALL'?'All NYC':title(b); btn.setAttribute('aria-pressed',boro===b);
@@ -835,12 +878,13 @@ async function load(){
   throw new Error('no data');
 }
 load().then(d=>{
-  D=d; D.monthlyR=rows(d.monthly); D.heatR=rows(d.heat); D.factorsR=rows(d.factors); D.gridR=rows(d.grid);
+  D=d; D.monthlyR=rows(d.monthly); D.heatR=rows(d.heat); D.factorsR=rows(d.factors); D.gridR=rows(d.grid); if(d.vehicles){ D.vehiclesR=rows(d.vehicles); $('veh-card').hidden=false; }
   header(); arch(); quality(); boroCtl();
   segs('trend-ctl',[['crashes','Crashes'],['injured','People injured'],['killed','People killed']],'trend',trend);
   segs('heat-ctl',[['crashes','Crashes'],['rate','Share with an injury']],'heat',heat);
   segs('map-ctl',[['crashes','Crashes'],['vru','Pedestrians & cyclists hurt']],'map',map);
   segs('fac-ctl',[['crashes','Most common'],['rate','Most likely to injure']],'fac',factors);
+  segs('veh-ctl',[['crashes','Crashes'],['vru','Pedestrians & cyclists hurt'],['rate','Share with an injury']],'veh',vehicles);
   segs('who-ctl',[['injured','Injured'],['killed','Killed']],'who',()=>{ who(); units(); });
   renderAll();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',renderAll);
