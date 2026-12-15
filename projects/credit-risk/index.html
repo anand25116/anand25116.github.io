@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credit risk pipeline · Anand Patel</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<meta name="description" content="A tested data pipeline for 1.35 million real Lending Club loans, with a default model judged on loans issued after it was trained.">
+<meta property="og:title" content="Credit risk pipeline · Anand Patel">
+<meta property="og:description" content="Score an applicant and set the approval line on a default model trained on 2007–2014 loans and tested on 2016–2018.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>try{const t=localStorage.getItem('town-theme'); if(t) document.documentElement.dataset.theme=t;}catch(e){}</script>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f5f8fc; --panel:#ffffff; --ink:#1f1b2e; --ink2:#55607a; --line:#dde5ef; --grid:#e9eef5;
+  --ipo:#3a5bff; --up:#ffb627; --proj:#a58bff; --cbim:#14b89a; --wish:#ff6b57;
+  --art:#1f1b2e; --cloud:#ffffff; --sky:#dcecff; --gold:#ffc53d; --gold2:#e0a100; --gold3:#ffe08a;
+  /* categorical, validated (dataviz validator, light vs #fff and dark vs #13202f) */
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --hl:#1f1b2e; --base:#8a94a6;
+  --good:#00b894; --warnc:#f2a600; --bad:#ec4647;
+  --disp:"Bricolage Grotesque",system-ui,sans-serif; --sans:"Plus Jakarta Sans",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme=light])){ color-scheme:dark; --art:#0a111c; --cloud:#1f3352; --sky:#132a45; --bg:#0b1422; --panel:#13202f; --ink:#eef3fb; --ink2:#9fb0c8; --line:#223349; --grid:#1b2a3d;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --hl:#ffffff; --base:#7d8aa0; --good:#00a888; --warnc:#d28e05; --bad:#f2604c; }
+}
+:root[data-theme=dark]{ color-scheme:dark; --art:#0a111c; --cloud:#1f3352; --sky:#132a45; --bg:#0b1422; --panel:#13202f; --ink:#eef3fb; --ink2:#9fb0c8; --line:#223349; --grid:#1b2a3d;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --hl:#ffffff; --base:#7d8aa0; --good:#00a888; --warnc:#d28e05; --bad:#f2604c; }
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16.5px/1.6 var(--sans)}
+a{color:inherit;text-underline-offset:3px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--ipo);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 0}
+.logo{font:800 22px var(--disp);text-decoration:none;letter-spacing:-.02em}
+.pill{font:600 14px var(--sans);text-decoration:none;padding:8px 14px;border-radius:99px;border:2px solid var(--ink);background:var(--panel);display:inline-flex;gap:6px;align-items:center;min-height:40px}
+.pill:hover{background:var(--up);color:#1f1b2e}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+
+header.hero{padding:28px 0 8px}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:center}
+@media (max-width:900px){.hgrid{grid-template-columns:1fr}.hgrid .art{max-width:520px;margin:0 auto}}
+.art{position:relative}
+.art svg{width:100%;height:auto}
+.art .face{stroke:var(--art);stroke-width:1.5;stroke-linejoin:round}
+.flow{stroke-dasharray:2 16;stroke-linecap:round;animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-18}}
+.blink{animation:blink 1.6s steps(1) infinite}
+@keyframes blink{50%{opacity:.2}}
+.bob{animation:bob 3.2s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-6px)}}
+.drift{animation:drift 40s linear infinite}
+@keyframes drift{from{transform:translateX(-60px)}to{transform:translateX(60px)}}
+/* hero: cars drive in, collide, then reset (6 s loop) */
+.carA{animation:carA 6s cubic-bezier(.45,0,.9,.6) infinite}
+.carB{animation:carB 6s cubic-bezier(.45,0,.9,.6) infinite}
+.boom{transform-box:fill-box;transform-origin:center;animation:boom 6s ease-out infinite}
+.jolt{animation:jolt 6s linear infinite}
+@keyframes carA{0%{transform:translate(-110px,-62px);opacity:0}6%{opacity:1}30%{transform:translate(0,0)}84%{transform:translate(0,0);opacity:1}94%,100%{transform:translate(0,0);opacity:0}}
+@keyframes carB{0%{transform:translate(-110px,62px);opacity:0}6%{opacity:1}30%{transform:translate(0,0)}84%{transform:translate(0,0);opacity:1}94%,100%{transform:translate(0,0);opacity:0}}
+@keyframes boom{0%,29%{transform:scale(0);opacity:0}33%{transform:scale(1.5);opacity:1}38%,82%{transform:scale(1);opacity:1}90%,100%{transform:scale(0);opacity:0}}
+@keyframes jolt{0%,30%{transform:none}31%{transform:translate(-2px,1px)}32%{transform:translate(2px,-1px)}33%,100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.flow,.blink,.bob,.drift,.carA,.carB,.boom,.jolt{animation:none}}
+
+
+.tag{font:600 13px var(--mono);color:var(--ink2)}
+h1{font:800 clamp(36px,5vw,62px)/1 var(--disp);letter-spacing:-.035em;margin:8px 0 14px}
+h1 .u{background:linear-gradient(transparent 62%,color-mix(in srgb,var(--up) 70%,transparent) 62%)}
+.lede{font-size:19px;color:var(--ink2);max-width:62ch;margin:0 0 22px}
+.lede b{color:var(--ink)}
+h2{font:800 30px/1.05 var(--disp);letter-spacing:-.02em;margin:0 0 6px}
+h3{font:700 13px var(--mono);color:var(--ink2);margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em}
+section{padding:34px 0 6px}
+.sub{color:var(--ink2);margin:0 0 18px;max-width:70ch}
+
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kp div{background:var(--panel);border:2px solid var(--ink);border-radius:16px;padding:14px 14px 12px;box-shadow:4px 4px 0 var(--ink)}
+.kp b{display:block;font:800 34px/1 var(--disp);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kp span{font-size:13.5px;color:var(--ink2);line-height:1.3;display:block;margin-top:6px}
+
+.card{background:var(--panel);border:2px solid var(--ink);border-radius:20px;padding:20px;box-shadow:6px 6px 0 var(--ink);margin-bottom:22px;position:relative}
+.card.dim{opacity:.55;transition:opacity .2s}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media (max-width:900px){.row2{grid-template-columns:1fr}}
+.take{font:700 19px/1.3 var(--disp);margin:0 0 4px;letter-spacing:-.01em}
+.note{font:400 12.5px var(--mono);color:var(--ink2);margin:8px 0 0}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+.seg{font:600 13.5px var(--sans);min-height:36px;padding:0 13px;border-radius:99px;border:2px solid var(--ink);background:var(--panel)}
+.seg[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.seg:hover:not([aria-pressed=true]){background:color-mix(in srgb,var(--up) 40%,var(--panel))}
+.filters{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);padding:12px 0;margin-bottom:12px;border-bottom:2px solid var(--line)}
+.filters .ctl{margin:0;align-items:center}
+.filters .lbl{font:700 14px var(--disp);margin-right:6px}
+
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:var(--mono);font-size:11px;fill:var(--ink2)}
+.ax line,.ax path{stroke:var(--line)}
+.gl{stroke:var(--grid);stroke-width:1}
+.crosshair{stroke:var(--ink2);stroke-width:1;stroke-dasharray:3 3;pointer-events:none}
+.cell:hover,.cell.hov{stroke:var(--hl);stroke-width:1.5}
+.bar-row:hover rect.bar,.bar-row:focus rect.bar{filter:brightness(1.12)}
+.vlabel{fill:var(--ink);font-weight:600}
+
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--panel);color:var(--ink);border:2px solid var(--ink);border-radius:12px;padding:8px 11px;font:400 13px/1.45 var(--sans);box-shadow:3px 3px 0 var(--ink);opacity:0;transition:opacity .1s;max-width:260px}
+#tip.on{opacity:1}
+#tip .t{font:600 12px var(--mono);color:var(--ink2);display:block;margin-bottom:2px}
+#tip .r{display:flex;align-items:center;gap:7px}
+#tip .r b{font-variant-numeric:tabular-nums}
+#tip .k{width:14px;height:3px;border-radius:2px;display:inline-block}
+#tip .r span{color:var(--ink2)}
+
+details.tbl{margin-top:12px}
+details.tbl summary{font:600 13px var(--mono);color:var(--ink2);cursor:pointer}
+details.tbl .tw{max-height:300px;overflow:auto;margin-top:8px;border:1.5px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font:400 13px var(--mono)}
+th,td{padding:5px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{position:sticky;top:0;background:var(--panel);color:var(--ink2);font-weight:600}
+
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;color:var(--ink2);margin:4px 0 6px}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:4px}
+.ramp{display:flex;align-items:center;gap:8px;font:400 12px var(--mono);color:var(--ink2);margin-top:8px}
+.ramp span.g{display:inline-block;width:120px;height:10px;border-radius:3px;background:linear-gradient(90deg,var(--seq0),var(--seq1))}
+
+/* architecture */
+.arch{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:stretch}
+@media (max-width:900px){.arch{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stage{border:2px solid var(--ink);border-radius:14px;padding:12px;background:var(--panel);position:relative;text-align:left;display:flex;flex-direction:column;gap:4px}
+.stage:hover,.stage[aria-pressed=true]{box-shadow:4px 4px 0 var(--ink);transform:translate(-2px,-2px)}
+.stage .lay{font:600 11.5px var(--mono);color:var(--ink2);text-transform:uppercase}
+.stage b{font:800 17px/1.1 var(--disp)}
+.stage em{font:600 13px var(--mono);font-style:normal;color:var(--ink);margin-top:auto}
+.stage.br{border-top:8px solid #c98a4b}.stage.sv{border-top:8px solid #c4ccd8}.stage.gd{border-top:8px solid #ffc53d}
+.stage.src{border-top:8px solid var(--proj)}.stage.ex{border-top:8px solid var(--s3)}.stage.pg{border-top:8px solid var(--ipo)}
+.detail{margin-top:14px;border:2px dashed var(--line);border-radius:14px;padding:14px 16px;min-height:96px}
+.detail p{margin:0 0 6px}
+.detail code{font:400 13px var(--mono);background:color-mix(in srgb,var(--line) 60%,transparent);padding:1px 5px;border-radius:5px}
+
+@media (max-width:640px){.fr{grid-template-columns:1fr 90px}.fr .fb{grid-column:1/-1;order:3}}
+.status{display:inline-flex;gap:8px;align-items:center;font:600 14px var(--sans)}
+.status b{font:800 26px var(--disp)}
+
+footer{padding:40px 0 60px;color:var(--ink2);font-size:14.5px}
+.err{border:2px solid #ec4647;border-radius:14px;padding:14px;margin:20px 0;display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.btn{font:700 15px var(--sans);text-decoration:none;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:99px;border:2px solid var(--ink);background:var(--up);color:#1f1b2e;box-shadow:3px 3px 0 var(--ink)}
+.btn.ghost{background:var(--panel);color:var(--ink)}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 6px}
+code{font:400 .9em var(--mono);background:color-mix(in srgb,var(--line) 60%,transparent);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.kp{margin-top:22px}
+.kp3{grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0 16px}
+@media (max-width:760px){.kp3{grid-template-columns:1fr}}
+.kp3 div{box-shadow:none}
+/* hero art */
+.needle{transform-box:fill-box;transform-origin:center;animation:needle 6s ease-in-out infinite}
+@keyframes needle{0%,14%{transform:rotate(0deg)}30%,44%{transform:rotate(70deg)}60%,74%{transform:rotate(128deg)}90%,100%{transform:rotate(24deg)}}
+.card1{animation:card1 6s ease-in-out infinite}
+@keyframes card1{0%{transform:translate(-40px,0);opacity:0}10%,82%{transform:translate(0,0);opacity:1}95%,100%{transform:translate(0,0);opacity:0}}
+.stampa{transform-box:fill-box;transform-origin:center;animation:stampa 6s ease-out infinite}
+@keyframes stampa{0%,12%{transform:scale(1.8) rotate(-12deg);opacity:0}18%,84%{transform:scale(1) rotate(-12deg);opacity:1}95%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.needle,.card1,.stampa{animation:none!important}}
+/* scorer */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px;align-items:center}
+.chips .lbl{font:700 14px var(--disp);margin-right:4px}
+.chip{font:600 13px var(--sans);min-height:36px;padding:0 12px;border-radius:99px;border:1.5px solid var(--ink);background:var(--panel)}
+.chip:hover{background:color-mix(in srgb,var(--up) 40%,var(--panel))}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.scoregrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media (max-width:900px){.scoregrid{grid-template-columns:1fr}}
+.app{display:grid;gap:14px}
+.fld{display:grid;gap:5px}
+.fld>span{display:flex;justify-content:space-between;gap:8px;font:600 14px var(--sans)}
+.fld output{font:600 14px var(--mono);font-variant-numeric:tabular-nums}
+.sel3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:520px){.sel3{grid-template-columns:1fr}}
+select{font:500 14px var(--sans);color:var(--ink);background:var(--panel);border:2px solid var(--ink);border-radius:10px;min-height:40px;padding:0 8px;width:100%}
+input[type=range]{width:100%;accent-color:var(--s1);min-height:28px;margin:0}
+.slide{max-width:560px}
+.verdict{border-left:2px dashed var(--line);padding-left:24px}
+@media (max-width:900px){.verdict{border-left:0;padding-left:0;border-top:2px dashed var(--line);padding-top:18px}}
+.big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.big b{font:800 56px/1 var(--disp);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.big span{color:var(--ink2);font-size:14.5px;max-width:28ch;line-height:1.35}
+.stamp{display:inline-flex;align-items:center;gap:8px;margin-top:10px;font:700 14.5px var(--sans);border:2px solid var(--ink);border-radius:10px;padding:6px 11px}
+.stamp i{font-style:normal;font-weight:800}
+.stamp.ok{background:color-mix(in srgb,var(--good) 22%,var(--panel))}
+.stamp.no{background:color-mix(in srgb,var(--bad) 18%,var(--panel))}
+.why{display:grid;grid-template-columns:118px minmax(0,1fr) 52px;gap:4px 10px;align-items:center;font:400 13px var(--mono)}
+.why .nm{color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.why .tr{position:relative;height:16px}
+.why .tr::before{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1.5px solid var(--ink2)}
+.why .tr i{position:absolute;top:2px;height:12px;border-radius:3px}
+.why em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+/* bugs */
+.bugs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:22px}
+@media (max-width:900px){.bugs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.bugs{grid-template-columns:1fr}}
+.bug{border:2px solid var(--ink);border-radius:14px;padding:12px 14px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
+.bug b{font:800 16.5px/1.2 var(--disp)}
+.bug p{margin:0;font-size:14px;line-height:1.45}
+.bug .by{font:400 12px/1.4 var(--mono);color:var(--ink2);margin-top:auto;padding-top:6px;border-top:1px dashed var(--line)}
+.bug .by strong{color:var(--ink);font-weight:600}
+.cav{margin:0;padding-left:20px}
+.cav li{margin-bottom:8px;overflow-wrap:anywhere}
+details.tbl:not([open]) .tw{display:none}
+details.tbl .tw{max-width:100%}
+@media (max-width:640px){.kp b{font-size:26px}.big b{font-size:46px}}
+.slide>span{justify-content:flex-start;gap:6px}
+</style>
+</head>
+<body>
+<div id="tip" role="status" aria-live="polite"></div>
+<div class="wrap">
+  <div class="top">
+    <a class="logo" href="../../">Anand Patel</a>
+    <div class="pills">
+      <a class="pill" href="../../">← back to the town</a>
+      <a class="pill" href="../">All projects</a>
+      <a class="pill" href="https://github.com/anand25116/Financial-Market-Analysis-Platform">Code on GitHub ↗</a>
+    </div>
+  </div>
+
+  <header class="hero">
+    <span class="tag">project · data pipeline · Python, SQL, dbt, DuckDB, scikit-learn, GitHub Actions</span>
+    <div class="hgrid">
+    <div>
+    <h1>Credit risk pipeline: <span class="u">would you lend to this person?</span></h1>
+    <p class="lede">A lender only learns whether a loan was a good idea years after making it. This project lands <b>1.35 million real Lending Club loans</b> month by month, builds them into a warehouse that <b>tests itself on every build</b>, and trains a default model the honest way: on loans from 2007–2014, judged on loans issued in 2016–2018 that it has never seen.</p>
+    <div class="cta">
+      <a class="btn" href="#score">Score an applicant</a>
+      <a class="btn ghost" href="#line">Set the approval line</a>
+    </div>
+    </div>
+    <div class="art" id="art" role="img" aria-label="Illustration: loan applications drop into a gauge whose needle swings between green, yellow and red, and the safest ones get a green approved stamp."></div>
+    </div>
+    <div class="kp">
+      <div><b id="k-loans">1.35M</b><span>real loans, landed month by month from 2007 to 2018</span></div>
+      <div><b id="k-tests">32</b><span>dbt models and tests on every build, all passing</span></div>
+      <div><b id="k-auc">0.670</b><span>AUC on 2016–2018 loans the model never saw</span></div>
+      <div><b id="k-def">16.9%</b><span>defaults when approving the safest 70%, down from 22.4%</span></div>
+    </div>
+  </header>
+
+  <section id="score">
+    <h2>Score an applicant</h2>
+    <p class="sub">Change anything and the score updates. This is the logistic version of the model (AUC 0.669 on 2016–2018, against 0.670 for the gradient-boosted one), recalibrated on 2015 loans and small enough to run in your browser. A test checks it gives the same answer as scikit-learn to six decimal places.</p>
+    <div class="card">
+      <div class="chips" id="presets" role="group" aria-label="Example applicants"></div>
+      <div class="scoregrid">
+        <form class="app" id="app" onsubmit="return false">
+          <label class="fld"><span>Loan amount <output id="o-amt"></output></span><input type="range" id="f-amt" min="1000" max="40000" step="500"></label>
+          <label class="fld"><span>Annual income <output id="o-inc"></output></span><input type="range" id="f-inc" min="10000" max="250000" step="1000"></label>
+          <label class="fld"><span>FICO score <output id="o-fico"></output></span><input type="range" id="f-fico" min="612" max="850" step="1"></label>
+          <label class="fld"><span>Debt-to-income <output id="o-dti"></output></span><input type="range" id="f-dti" min="0" max="45" step="0.5"></label>
+          <div class="sel3">
+            <label class="fld"><span>Employment</span><select id="f-emp"></select></label>
+            <label class="fld"><span>Home</span><select id="f-home"></select></label>
+            <label class="fld"><span>State</span><select id="f-state"></select></label>
+          </div>
+          <label class="fld"><span>Purpose</span><select id="f-purpose"></select></label>
+        </form>
+        <div class="verdict" aria-live="polite">
+          <h3>Chance of default</h3>
+          <div class="big"><b id="p-out">–</b><span id="p-rank"></span></div>
+          <div id="dist"></div>
+          <div class="stamp" id="stamp"></div>
+          <h3 style="margin-top:14px">What moves this score</h3>
+          <div id="why"></div>
+          <p class="note" id="why-n">Compared with the average 2007–2014 borrower, in log-odds. Bars to the right raise the risk.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="line">
+    <h2>Set the approval line</h2>
+    <p class="sub">A model's job is to rank applicants. The lender then picks how many to approve. Drag the line to approve more or fewer of the 518,334 loans issued in 2016–2018, safest first, and compare with ranking by FICO score alone.</p>
+    <div class="card">
+      <label class="fld slide"><span>Approve the safest <output id="o-ap"></output> of applicants</span><input type="range" id="f-ap" min="5" max="100" step="5" value="70"></label>
+      <div class="kp kp3">
+        <div><b id="r-model">–</b><span>defaults among approved, ranked by the model</span></div>
+        <div><b id="r-fico">–</b><span>defaults among approved, ranked by FICO alone</span></div>
+        <div><b id="r-avoid">–</b><span>of all defaults turned away by the model</span></div>
+      </div>
+      <div class="legend" id="pol-lg"></div>
+      <div id="pol"></div>
+      <details class="tbl"><summary>Table view</summary><div class="tw"><table id="pol-t"></table></div></details>
+      <p class="note">Approve everyone and 22.4% of loans default. The gap between the two lines is what the model adds on top of a credit score.</p>
+    </div>
+  </section>
+
+  <section id="pipeline">
+    <h2>The pipeline</h2>
+    <p class="sub">Raw data is never edited, each step writes its own table, and a failed test stops the build. Click a stage to see what it does.</p>
+    <div class="arch" id="arch" role="group" aria-label="Pipeline stages"></div>
+    <div class="detail" id="arch-d" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <h2>Train on the past, test on the future</h2>
+    <p class="sub">The split is by issue date, and a dbt test fails the build if a single training loan was issued after a validation loan. A random split would let the model learn from 2017 to predict 2016.</p>
+    <div class="card">
+      <p class="take">Defaults climbed after 2014, so the test years are harder than the training years</p>
+      <p class="note" style="margin:0 0 6px">Default rate by year the loan was issued</p>
+      <div class="legend" id="yr-lg"></div>
+      <div id="yr"></div>
+      <details class="tbl"><summary>Table view</summary><div class="tw"><table id="yr-t"></table></div></details>
+      <p class="note">2018 looks safer only because the file keeps finished loans. A loan issued in 2018 could only be finished by early payoff or early default.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Before and after</h2>
+    <p class="sub">The first version of this project trained a random forest with SMOTE oversampling on a random 80/20 split, and evaluated it on a synthetic file whose labels came from a hand-written rule. I re-ran that recipe on the same real loans and scored it both ways.</p>
+    <div class="row2">
+      <div class="card">
+        <p class="take">The new model ranks better on the harder test</p>
+        <p class="note" style="margin:0 0 6px">AUC (0.5 is a coin flip)</p>
+        <div id="auc"></div>
+        <details class="tbl"><summary>Table view</summary><div class="tw"><table id="auc-t"></table></div></details>
+      </div>
+      <div class="card">
+        <p class="take">And its probabilities mean something</p>
+        <p class="note" style="margin:0 0 6px">Average predicted chance of default against the real rate, 2016–2018</p>
+        <div id="cal"></div>
+        <details class="tbl"><summary>Table view</summary><div class="tw"><table id="cal-t"></table></div></details>
+        <p class="note">SMOTE trains on a made-up 50/50 world, so the old model thought the average loan was a coin flip.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>The drift the inputs didn't show</h2>
+    <p class="sub">The monitor compares every quarter of new loans with the training years. Feature drift (PSI) stayed low all through 2016 and 2017, yet loans defaulted 4 to 6.5 points more often than predicted. A monitor that only watched the inputs would have stayed green, so this one also tracks predicted against actual default rate.</p>
+    <div class="row2">
+      <div class="card">
+        <p class="take">Actual defaults ran ahead of the model</p>
+        <p class="note" style="margin:0 0 6px">Default rate by quarter of issue</p>
+        <div class="legend" id="dr-lg"></div>
+        <div id="dr"></div>
+        <details class="tbl"><summary>Table view</summary><div class="tw"><table id="dr-t"></table></div></details>
+      </div>
+      <div class="card">
+        <p class="take">While the inputs barely moved</p>
+        <p class="note" style="margin:0 0 6px">Largest feature PSI each quarter (above 0.1 is a moderate shift)</p>
+        <div id="psi"></div>
+        <details class="tbl"><summary>Table view</summary><div class="tw"><table id="psi-t"></table></div></details>
+        <p class="note">The 2018 rise is most likely the finished-loans cut again: the 2018 loans in the file are an unusual subset.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="tests">
+    <h2>What the data taught me</h2>
+    <p class="sub">Each of these is now handled in staging and covered by a test, so it can't come back quietly.</p>
+    <div class="bugs" id="bugs"></div>
+  </section>
+
+  <section>
+    <h2>Caveats</h2>
+    <ul class="cav">
+      <li>Grade and interest rate are left out on purpose. They are Lending Club's own risk call, so a model that uses them mostly copies the answer. With them, AUC would be higher and less honest.</li>
+      <li>Only finished loans are in the file, so the latest vintages are biased toward early outcomes.</li>
+      <li>The 2015 recalibration closes part of the gap to 2016–2018 default rates, but the model still under-predicts by about 3.5 points.</li>
+      <li>This is a portfolio project on public data, not lending advice.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>Data: Lending Club loans prepared by Ariza-Garzón, Sanz-Guerrero and Arroyo (Universidad Complutense de Madrid), on <a href="https://zenodo.org/records/11295916">Zenodo</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Pipeline, model, tests and this page by Anand Patel, December 2026.</p>
+    <p><a href="https://github.com/anand25116/Financial-Market-Analysis-Platform">Code on GitHub</a> · <a href="../">All projects</a> · <a href="../../">Back to the town</a></p>
+  </footer>
+  <div class="err" id="err">The page data didn't load. Try refreshing the page.</div>
+</div>
+<script src="data/credit.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const fmt=n=>n==null?'–':Math.round(n).toLocaleString('en-US');
+const fp=(x,d=1)=>x==null?'–':(100*x).toFixed(d)+'%';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function el(tag,attrs={},parent){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function svgRoot(w,hh,label){ return el('svg',{viewBox:`0 0 ${w} ${hh}`,role:'img','aria-label':label}); }
+function txt(parent,x,y,s,attrs={}){ const t=el('text',{x,y,...attrs},parent); t.textContent=s; return t; }
+function h(tag,cls,text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+const lin=(d0,d1,r0,r1)=>v=>r0+(v-d0)/(d1-d0)*(r1-r0);
+
+/* ---------- tooltip ---------- */
+const tip=$('tip');
+function showTip(ev,head,lines){
+  tip.replaceChildren(h('span','t',head));
+  for(const [val,label,color] of lines){
+    const r=h('div','r');
+    if(color){ const k=h('i','k'); k.style.background=color; r.appendChild(k); }
+    r.append(h('b',null,val),h('span',null,label)); tip.appendChild(r);
+  }
+  tip.classList.add('on');
+  let x,y;
+  if(ev.clientX!=null && ev.type!=='focus'){ x=ev.clientX; y=ev.clientY; }
+  else { const bb=ev.target.getBoundingClientRect(); x=bb.left+bb.width/2; y=bb.top; }
+  const w=tip.offsetWidth,hh=tip.offsetHeight;
+  tip.style.left=Math.min(window.innerWidth-w-8,Math.max(8,x+14))+'px';
+  tip.style.top=Math.max(8,(y-hh-14<8?y+18:y-hh-14))+'px';
+}
+function hideTip(){ tip.classList.remove('on'); }
+function hover(node,fn){ node.addEventListener('pointermove',fn); node.addEventListener('focus',fn); node.addEventListener('pointerleave',hideTip); node.addEventListener('blur',hideTip); }
+function segs(id,opts,key,render,label){
+  const box=$(id); box.replaceChildren();
+  if(label) box.appendChild(h('span','lbl',label));
+  for(const [v,text] of opts){
+    const b=h('button','seg',text); b.type='button';
+    b.setAttribute('aria-pressed',state[key]===v); b.onclick=()=>{ state[key]=v; segs(id,opts,key,render,label); render(); };
+    box.appendChild(b);
+  }
+}
+function table(id,head,body){
+  const t=$(id); t.replaceChildren();
+  const tr=h('tr'); head.forEach(x=>tr.appendChild(h('th',null,x)));
+  const th=h('thead'); th.appendChild(tr); t.appendChild(th);
+  const tb=h('tbody'); body.forEach(r=>{ const row=h('tr'); r.forEach(c=>row.appendChild(h('td',null,c))); tb.appendChild(row); }); t.appendChild(tb);
+}
+function legend(id,items){
+  const box=$(id); box.replaceChildren();
+  items.forEach(([label,color,kind])=>{ const s=h('span'); const i=h('i');
+    if(kind==='dash') i.style.background=`repeating-linear-gradient(90deg,${color} 0 5px,transparent 5px 8px)`;
+    else if(kind==='band'){ i.style.height='10px'; i.style.vertical='0'; i.style.background=`color-mix(in srgb,${color} 30%,transparent)`; i.style.border=`1.5px solid ${color}`; i.style.verticalAlign='-1px'; }
+    else if(kind==='dot'){ i.style.width='10px'; i.style.height='10px'; i.style.borderRadius='50%'; i.style.background=color; i.style.verticalAlign='0'; }
+    else i.style.background=color;
+    s.append(i,label); box.appendChild(s); });
+}
+function countTo(e,N,dec=0,suffix=''){
+  const f=v=>(dec?v.toFixed(dec):fmt(v))+suffix;
+  if(reduced){ e.textContent=f(N); return; }
+  const t0=performance.now(); const st=t=>{ const k=Math.min(1,(t-t0)/900),q=1-Math.pow(1-k,3); e.textContent=f(N*q); if(k<1) requestAnimationFrame(st); }; requestAnimationFrame(st);
+}
+function hatch(svg,id,color){
+  const defs=el('defs',{},svg); const p=el('pattern',{id,width:6,height:6,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);
+  el('rect',{width:6,height:6,fill:`color-mix(in srgb,${color} 12%,transparent)`},p);
+  el('line',{x1:0,y1:0,x2:0,y2:6,stroke:color,'stroke-width':1.6,opacity:.55},p);
+}
+function yaxis(s,y,ticks,x0,x1,f){ ticks.forEach(v=>{ el('line',{x1:x0,x2:x1,y1:y(v),y2:y(v),class:'gl'},s); txt(s,x0-6,y(v)+4,f(v),{'text-anchor':'end'}); }); }
+
+// The logistic model, recalibrated on 2015, exactly as scikit-learn computes it.
+function score(x){
+  const S=CR.scorer; let f=S.intercept;
+  for(const [n,c] of Object.entries(S.num)){ const v=(x[n]==null||Number.isNaN(x[n]))?c.median:x[n]; f+=c.w*(v-c.mean)/c.scale; }
+  for(const [n,w] of Object.entries(S.flags)) f+=w*(x[n]?1:0);
+  for(const [n,c] of Object.entries(S.cats)){ const v=x[n]; if(v in c.w) f+=c.w[v]; else f+=c.unknown; }
+  return 1/(1+Math.exp(S.platt.a*f+S.platt.b));
+}
+// share of 2016-2018 applicants with a lower score
+function pctBelow(p){ const q=CR.scorer.test_quantiles; let i=0; while(i<q.length-1&&q[i+1]<=p) i++; if(i>=q.length-1) return 1;
+  const lo=q[i],hi=q[i+1]; return (i+(hi>lo?(p-lo)/(hi-lo):0))/(q.length-1); }
+const state={ap:70,preset:'typical'};
+const cw=(id,def)=>Math.max(300,Math.min(def,Math.round($(id).clientWidth||def)));
+const C={s1:'var(--s1)',s2:'var(--s2)',s3:'var(--s3)',base:'var(--base)'};
+const pct=(x,d=1)=>(100*x+1e-7).toFixed(d)+'%';
+const f3=v=>(v+1e-7).toFixed(3);
+
+/* ---------- hero art ---------- */
+(function art(){
+  const g=(a0,a1,col)=>{const cx=300,cy=170,r=74,q=a=>[cx+r*Math.cos(a*Math.PI/180),cy-r*Math.sin(a*Math.PI/180)]; const [ax,ay]=q(a0),[bx,by]=q(a1); return `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)} A${r} ${r} 0 0 1 ${bx.toFixed(1)} ${by.toFixed(1)}" fill="none" stroke="${col}" stroke-width="20"/>`;};
+  $('art').innerHTML=`<svg viewBox="0 0 460 300" aria-hidden="true">
+   <g class="drift"><path transform="translate(330 22) scale(.7)" d="M0 30 q0 -22 26 -20 q8 -20 34 -12 q24 -10 30 14 q22 2 18 18z" fill="var(--cloud)" stroke="var(--art)" stroke-width="2.4"/></g>
+   <g class="card1">
+    <rect x="22" y="96" width="132" height="150" rx="14" fill="var(--panel)" stroke="var(--art)" stroke-width="2.5"/>
+    <rect x="22" y="96" width="132" height="30" rx="14" fill="var(--proj)" stroke="var(--art)" stroke-width="2.5"/><text x="88" y="116" text-anchor="middle" style="font:700 12px var(--mono);fill:#1f1b2e">APPLICATION</text>
+    <g style="font:600 10.5px var(--mono)"><text x="36" y="146" style="fill:var(--ink2)">amount</text><text x="140" y="146" text-anchor="end" style="fill:var(--ink)">$12,000</text>
+    <text x="36" y="170" style="fill:var(--ink2)">income</text><text x="140" y="170" text-anchor="end" style="fill:var(--ink)">$65,000</text>
+    <text x="36" y="194" style="fill:var(--ink2)">FICO</text><text x="140" y="194" text-anchor="end" style="fill:var(--ink)">702</text>
+    <text x="36" y="218" style="fill:var(--ink2)">DTI</text><text x="140" y="218" text-anchor="end" style="fill:var(--ink)">17.5</text></g>
+   </g>
+   <path class="flow" d="M162 170 H212" stroke="var(--art)" stroke-width="4" fill="none"/>
+   <rect x="212" y="78" width="176" height="122" rx="16" fill="var(--panel)" stroke="var(--art)" stroke-width="2.5"/>
+   ${g(180,122,'var(--good)')}${g(118,62,'var(--warnc)')}${g(58,0,'var(--bad)')}
+   <g class="needle"><circle cx="300" cy="170" r="62" fill="none"/><path d="M300 170 L254 136" stroke="var(--ink)" stroke-width="6" stroke-linecap="round"/></g>
+   <circle cx="300" cy="170" r="9" fill="var(--ink)"/>
+   <rect x="250" y="200" width="100" height="12" fill="var(--art)"/><rect x="232" y="212" width="136" height="16" rx="6" fill="var(--gold)" stroke="var(--art)" stroke-width="2.5"/>
+   <g class="stampa"><rect x="330" y="226" width="112" height="40" rx="8" fill="color-mix(in srgb,var(--good) 25%,var(--panel))" stroke="var(--good)" stroke-width="3"/><text x="386" y="252" text-anchor="middle" style="font:800 16px var(--disp);fill:var(--ink)">APPROVED</text></g>
+   <g transform="translate(60 262)">${[0,1,2,3].map(k=>`<ellipse cx="0" cy="${-k*7}" rx="18" ry="7" fill="var(--gold)" stroke="var(--art)" stroke-width="2"/>`).join('')}</g>
+   <g transform="translate(104 266)">${[0,1].map(k=>`<ellipse cx="0" cy="${-k*7}" rx="18" ry="7" fill="var(--gold)" stroke="var(--art)" stroke-width="2"/>`).join('')}</g>
+  </svg>`;
+})();
+
+/* ---------- scorer ---------- */
+const S=CR.scorer;
+const EMP=[['','not given'],['0','< 1 year'],...[1,2,3,4,5,6,7,8,9].map(n=>[String(n),n+(n==1?' year':' years')]),['10','10+ years']];
+const nice=s=>s.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
+const HOME={MORTGAGE:'Mortgage',RENT:'Rent',OWN:'Own',OTHER:'Other'};
+function opts(id,list){ $(id).replaceChildren(...list.map(([v,t])=>{const o=document.createElement('option'); o.value=v; o.textContent=t; return o;})); }
+opts('f-emp',EMP);
+opts('f-home',Object.keys(S.cats.home_ownership.w).sort((a,b)=>S.cats.home_ownership.freq[b]-S.cats.home_ownership.freq[a]).map(k=>[k,HOME[k]||nice(k)]));
+opts('f-state',Object.keys(S.cats.addr_state.w).sort().map(k=>[k,k]));
+opts('f-purpose',Object.keys(S.cats.purpose.w).sort((a,b)=>S.cats.purpose.freq[b]-S.cats.purpose.freq[a]).map(k=>[k,nice(k)]));
+const PRESETS={
+  typical:{label:'Typical borrower',amt:12000,inc:65000,fico:697,dti:17.5,emp:'6',home:'MORTGAGE',state:'CA',purpose:'debt_consolidation'},
+  strong:{label:'Strong file',amt:8000,inc:85000,fico:740,dti:14,emp:'7',home:'OWN',state:'TX',purpose:'home_improvement'},
+  stretched:{label:'Stretched',amt:15000,inc:55000,fico:680,dti:24,emp:'3',home:'RENT',state:'FL',purpose:'debt_consolidation'},
+};
+function setPreset(k){ const p=PRESETS[k]; state.preset=k;
+  $('f-amt').value=p.amt; $('f-inc').value=p.inc; $('f-fico').value=p.fico; $('f-dti').value=p.dti; $('f-emp').value=p.emp; $('f-home').value=p.home; $('f-state').value=p.state; $('f-purpose').value=p.purpose;
+  presetBtns(); scoreNow(); }
+function presetBtns(){ const b=$('presets'); b.replaceChildren(h('span','lbl','Start from')); Object.entries(PRESETS).forEach(([k,p])=>{ const x=h('button','chip',p.label); x.type='button'; x.setAttribute('aria-pressed',state.preset===k); x.onclick=()=>setPreset(k); b.appendChild(x); }); }
+function applicant(){
+  const amt=+$('f-amt').value, inc=+$('f-inc').value, emp=$('f-emp').value;
+  return {loan_amount:amt,log_income:Math.log(inc+1),loan_to_income:amt/inc,dti:+$('f-dti').value,fico:+$('f-fico').value,
+    emp_length_years:emp===''?null:+emp,dti_unknown:0,emp_length_unknown:emp===''?1:0,
+    purpose:$('f-purpose').value,home_ownership:$('f-home').value,addr_state:$('f-state').value};
+}
+const avgW=c=>Object.entries(c.freq).reduce((a,[k,f])=>a+f*(k in c.w?c.w[k]:c.unknown),0);
+function contributions(x){
+  const n=k=>{const c=S.num[k]; const v=x[k]==null?c.median:x[k]; return c.w*(v-c.mean)/c.scale;};
+  const cat=k=>{const c=S.cats[k]; return (x[k] in c.w?c.w[x[k]]:c.unknown)-avgW(c);};
+  return [['FICO score',n('fico')],['Loan / income',n('loan_to_income')],['Debt-to-income',n('dti')],['Loan amount',n('loan_amount')],['Income',n('log_income')],
+    ['Employment',n('emp_length_years')+S.flags.emp_length_unknown*(x.emp_length_unknown-S.flag_mean.emp_length_unknown)],
+    ['Purpose',cat('purpose')],['Home',cat('home_ownership')],['State',cat('addr_state')]];
+}
+function scoreNow(){
+  $('o-amt').textContent='$'+fmt(+$('f-amt').value); $('o-inc').textContent='$'+fmt(+$('f-inc').value);
+  $('o-fico').textContent=$('f-fico').value; $('o-dti').textContent=(+$('f-dti').value).toFixed(1);
+  const x=applicant(), p=score(x), r=pctBelow(p);
+  $('p-out').textContent=pct(p);
+  $('p-rank').textContent=`riskier than ${Math.min(99,Math.max(1,Math.round(100*r)))}% of the people who borrowed in 2016–2018`;
+  const ok=r<=state.ap/100+1e-9, st=$('stamp');
+  st.className='stamp '+(ok?'ok':'no'); st.replaceChildren(h('i',null,ok?'✓':'✕'),document.createTextNode(ok?`Approved with the line at ${state.ap}%`:`Turned down with the line at ${state.ap}%`));
+  drawDist(p,r);
+  const cs=contributions(x), mx=Math.max(.25,...cs.map(c=>Math.abs(c[1])));
+  const w=$('why'); w.className='why'; w.replaceChildren();
+  cs.forEach(([name,v])=>{ const tr=h('div','tr'), i=h('i'); const half=50*Math.abs(v)/mx;
+    i.style.left=(v<0?50-half:50)+'%'; i.style.width=half+'%'; i.style.background=v>0?'var(--bad)':'var(--good)'; tr.appendChild(i);
+    w.append(h('span','nm',name),tr,h('em',null,(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2))); });
+}
+function drawDist(p,r){
+  const q=S.test_quantiles, W=cw('dist',460),H=78, lo=0, hi=0.6, x=lin(lo,hi,10,W-10), bins=30, bw=(hi-lo)/bins;
+  const s=svgRoot(W,H,`Where this applicant sits among 2016 to 2018 borrowers: riskier than ${Math.round(100*r)} percent.`);
+  const dens=[]; for(let b=0;b<bins;b++){ const a=lo+b*bw; dens.push(pctBelow(a+bw)-pctBelow(a)); }
+  const y=lin(0,Math.max(...dens),H-22,6);
+  const cut=q[Math.round(state.ap/100*(q.length-1))];
+  dens.forEach((d,b)=>{ const a=lo+b*bw; el('rect',{x:x(a)+1,y:y(d),width:Math.max(1,x(a+bw)-x(a)-2),height:H-22-y(d),rx:2,fill:a+bw/2<=cut?'color-mix(in srgb,var(--good) 55%,var(--panel))':'color-mix(in srgb,var(--base) 45%,var(--panel))'},s); });
+  el('line',{x1:10,x2:W-10,y1:H-22,y2:H-22,stroke:'var(--line)'},s);
+  [0,.1,.2,.3,.4,.5,.6].forEach(v=>txt(s,x(v),H-6,(v*100)+'%',{'text-anchor':'middle'}));
+  if(state.ap<100){ el('line',{x1:x(cut),x2:x(cut),y1:2,y2:H-22,stroke:'var(--ink)','stroke-width':1.5,'stroke-dasharray':'4 3'},s); txt(s,x(cut)+5,12,`${state.ap}% line`,{fill:'var(--ink)'}); }
+  const px=x(Math.min(p,hi)); el('path',{d:`M${px} ${H-22} V8`,stroke:'var(--ink)','stroke-width':2.5},s); el('circle',{cx:px,cy:8,r:6,fill:'var(--s1)',stroke:'var(--panel)','stroke-width':2},s);
+  $('dist').replaceChildren(s);
+}
+['f-amt','f-inc','f-fico','f-dti','f-emp','f-home','f-state','f-purpose'].forEach(id=>$(id).addEventListener('input',()=>{ state.preset=null; presetBtns(); scoreNow(); }));
+
+/* ---------- approval line ---------- */
+const POL=CR.policy;
+function drawPolicy(){
+  const ap=state.ap/100, at=k=>POL[k].find(r=>Math.abs(r[0]-ap)<1e-9);
+  $('o-ap').textContent=state.ap+'%';
+  $('r-model').textContent=pct(at('model')[1]); $('r-fico').textContent=pct(at('fico_only')[1]); $('r-avoid').textContent=pct(at('model')[2],0);
+  const W=cw('pol',760),H=W<500?240:300,m={l:44,r:14,t:14,b:36}, x=lin(.05,1,m.l,W-m.r), y=lin(0,.25,H-m.b,m.t);
+  const s=svgRoot(W,H,`Default rate among approved loans by approval rate. At ${state.ap} percent approved: model ${pct(at('model')[1])}, FICO only ${pct(at('fico_only')[1])}, approve at random ${pct(at('random')[1])}.`);
+  yaxis(s,y,[0,.05,.1,.15,.2,.25],m.l,W-m.r,v=>(v*100)+'%');
+  (W<500?[.2,.4,.6,.8,1]:[.1,.2,.3,.4,.5,.6,.7,.8,.9,1]).forEach(v=>txt(s,x(v),H-m.b+18,Math.round(v*100)+'%',{'text-anchor':'middle'}));
+  txt(s,(m.l+W-m.r)/2,H-4,'share of applicants approved, safest first',{'text-anchor':'middle'});
+  el('rect',{x:m.l,y:m.t,width:x(ap)-m.l,height:H-m.b-m.t,fill:'color-mix(in srgb,var(--good) 9%,transparent)'},s);
+  const line=(k,col,dash)=>el('polyline',{points:POL[k].map(r=>x(r[0]).toFixed(1)+','+y(r[1]).toFixed(1)).join(' '),fill:'none',stroke:col,'stroke-width':2,'stroke-linejoin':'round',...(dash?{'stroke-dasharray':'6 5'}:{})},s);
+  line('random',C.base,true); line('fico_only',C.s2); line('model',C.s1);
+  el('line',{x1:x(ap),x2:x(ap),y1:m.t,y2:H-m.b,stroke:'var(--ink)','stroke-width':1.5},s);
+  [['fico_only',C.s2],['model',C.s1]].forEach(([k,col])=>el('circle',{cx:x(ap),cy:y(at(k)[1]),r:5,fill:col,stroke:'var(--panel)','stroke-width':2},s));
+  if(W>=500) txt(s,x(1)-4,y(POL.model.at(-1)[1])-8,'approve everyone',{'text-anchor':'end'});
+  const hit=el('rect',{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.b-m.t,fill:'transparent',tabindex:0,style:'cursor:pointer'},s);
+  const ch=el('line',{class:'crosshair',y1:m.t,y2:H-m.b,opacity:0},s);
+  const near=ev=>{ const bb=s.getBoundingClientRect(), vx=(ev.clientX-bb.left)/bb.width*W; return Math.min(100,Math.max(5,Math.round((5+(vx-m.l)/(W-m.l-m.r)*95)/5)*5)); };
+  hit.addEventListener('pointermove',ev=>{ const a=near(ev)/100, f=k=>POL[k].find(r=>Math.abs(r[0]-a)<1e-9); ch.setAttribute('x1',x(a)); ch.setAttribute('x2',x(a)); ch.setAttribute('opacity',1);
+    showTip(ev,`approve ${Math.round(a*100)}% · ${fmt(f('model')[3])} loans`,[[pct(f('model')[1]),'model',C.s1],[pct(f('fico_only')[1]),'FICO only',C.s2],[pct(f('random')[1]),'at random',C.base]]); });
+  hit.addEventListener('pointerleave',()=>{ch.setAttribute('opacity',0); hideTip();});
+  hit.addEventListener('click',ev=>{ state.ap=near(ev); $('f-ap').value=state.ap; hideTip(); drawPolicy(); scoreNow(); });
+  $('pol').replaceChildren(s);
+}
+legend('pol-lg',[['Ranked by the model',C.s1],['Ranked by FICO alone',C.s2],['Approved at random',C.base,'dash']]);
+table('pol-t',['Approved','Loans','Model','FICO only','Random','Defaults avoided (model)'],POL.model.map((r,i)=>[pct(r[0],0),fmt(r[3]),pct(r[1]),pct(POL.fico_only[i][1]),pct(POL.random[i][1]),pct(r[2],0)]));
+$('f-ap').addEventListener('input',e=>{ state.ap=+e.target.value; drawPolicy(); scoreNow(); });
+
+/* ---------- pipeline ---------- */
+const STAGES=[
+ {k:'src',lay:'source',n:'Zenodo CSV',m:'1.35M loans · 168 MB',d:['The public Lending Club file, downloaded as is. Only loans that finished (fully paid, or charged off and defaulted) are in it, which matters later.','<code>make bronze</code> downloads it when it isn\'t there.']},
+ {k:'br',lay:'bronze',n:'Monthly partitions',m:'139 months',d:['<code>pipeline/ingest.py</code> writes one parquet file per issue month, atomically, and appends the file\'s hash, row count and month range to a load log.','Re-landing a month replaces just that month. Every row keeps its source row number and load time.']},
+ {k:'sv',lay:'staging',n:'stg_loans',m:'clean + flag',d:['Renames and types every column. Bad values become null with a flag instead of being dropped: a debt-to-income of 999 is a code, not a ratio.','A test checks staging has exactly as many rows as bronze.']},
+ {k:'gd',lay:'marts',n:'fct_loans',m:'incremental by month',d:['The loan book. It only rebuilds months whose load time is newer than the warehouse, so re-landing 2016-01 touches one month, not twelve years.','Tests reconcile it with bronze month by month and fail on a missing month.']},
+ {k:'ex',lay:'model',n:'Out-of-time model',m:'AUC 0.670',d:['<code>model_features</code> splits by issue date: train 2007–2014, choose 2015, test 2016–2018. Logistic regression and gradient boosting are compared on 2015, and the winner is recalibrated on 2015.','Batch scoring checks every row against a data contract and reports every problem before scoring anything.']},
+ {k:'pg',lay:'reports',n:'Policy + drift',m:'JSON, every run',d:['Approval curves against FICO-only and random rules, and quarterly PSI plus predicted against actual default rate.','CI replays a 2% sample of the real loans quarter by quarter and runs every dbt test after each load. A monthly job rebuilds everything from the full file.']}];
+let cur=0;
+function arch(){ const a=$('arch'); a.replaceChildren();
+  STAGES.forEach((st,i)=>{ const b=h('button','stage '+st.k); b.type='button'; b.setAttribute('aria-pressed',i===cur);
+    b.append(h('span','lay',st.lay),h('b',null,st.n),h('em',null,st.m)); b.onclick=()=>{cur=i; arch();}; a.appendChild(b); });
+  $('arch-d').innerHTML=STAGES[cur].d.map(p=>`<p>${p}</p>`).join(''); }
+
+/* ---------- by year ---------- */
+function drawYears(){
+  const Y=CR.years, W=cw('yr',760),H=210,m={l:44,r:12,t:16,b:30}, bw=(W-m.l-m.r)/Y.length, y=lin(0,.3,H-m.b,m.t);
+  const col=yr=>yr<=2014?C.s1:yr==2015?C.s2:C.s3, sp=yr=>yr<=2014?'train':yr==2015?'choose':'test';
+  const s=svgRoot(W,H,'Default rate by issue year, coloured by split: train 2007 to 2014, choose 2015, test 2016 to 2018.');
+  yaxis(s,y,[0,.1,.2,.3],m.l,W-m.r,v=>(v*100)+'%');
+  Y.forEach((r,i)=>{ const x0=m.l+i*bw+2, g=el('g',{class:'bar-row',tabindex:0},s);
+    el('rect',{class:'bar',x:x0,y:y(r.rate),width:bw-4,height:H-m.b-y(r.rate),rx:4,fill:col(r.y)},g);
+    el('rect',{x:m.l+i*bw,y:m.t,width:bw,height:H-m.b-m.t,fill:'transparent'},g);
+    txt(s,x0+(bw-4)/2,H-m.b+16,bw<36?"'"+String(r.y).slice(2):String(r.y),{'text-anchor':'middle'});
+    hover(g,ev=>showTip(ev,`${r.y} · ${sp(r.y)}`,[[pct(r.rate),'defaulted',col(r.y)],[fmt(r.loans),'loans']])); });
+  $('yr').replaceChildren(s);
+  legend('yr-lg',[['Train, 2007–2014',C.s1],['Choose and recalibrate, 2015',C.s2],['Test, 2016–2018',C.s3]]);
+  table('yr-t',['Year','Split','Loans','Default rate'],Y.map(r=>[r.y,sp(r.y),fmt(r.loans),pct(r.rate)]));
+}
+
+/* ---------- before / after ---------- */
+function drawBefore(){
+  const O=CR.original, M=CR.models[Object.keys(CR.models).at(-1)];
+  const rows=[['Original, random split',O.random_split.auc,C.base],['Original, later years',O.out_of_time.auc,C.base],['New, later years',M.test.auc,C.s1]];
+  const W=cw('auc',460),H=150,m={l:166,r:48,t:8,b:26}, x=lin(.5,.7,m.l,W-m.r), rh=(H-m.t-m.b)/rows.length;
+  const s=svgRoot(W,H,'AUC: original recipe 0.651 on a random split and 0.641 on later years; this pipeline 0.670 on later years.');
+  (W<420?[.5,.6,.7]:[.5,.55,.6,.65,.7]).forEach(v=>{ el('line',{x1:x(v),x2:x(v),y1:m.t,y2:H-m.b,class:'gl'},s); txt(s,x(v),H-8,v.toFixed(2),{'text-anchor':'middle'}); });
+  rows.forEach(([n,v,c],i)=>{ const cy=m.t+i*rh+rh/2;
+    txt(s,m.l-10,cy+4,n,{'text-anchor':'end',fill:'var(--ink)'}); el('line',{x1:x(.5),x2:x(v),y1:cy,y2:cy,stroke:c,'stroke-width':2},s);
+    el('circle',{cx:x(v),cy,r:7,fill:c,stroke:'var(--panel)','stroke-width':2},s); txt(s,x(v)+12,cy+4,f3(v),{class:'vlabel'}); });
+  $('auc').replaceChildren(s);
+  table('auc-t',['Model','Test','AUC'],[['Original recipe','random 20%',f3(O.random_split.auc)],['Original recipe','2016–2018',f3(O.out_of_time.auc)],['This pipeline','2016–2018',f3(M.test.auc)]]);
+  const r2=[['Original',O.out_of_time.mean_pred,C.base],['New',M.test.mean_pred,C.s1],['What happened',M.test.default_rate,'var(--ink)']];
+  const W2=cw('cal',460), H2=150, x2=lin(0,.5,110,W2-m.r), s2=svgRoot(W2,H2,`Average predicted default: original recipe ${pct(O.out_of_time.mean_pred)}, this pipeline ${pct(M.test.mean_pred)}; actual ${pct(M.test.default_rate)}.`);
+  [0,.1,.2,.3,.4,.5].forEach(v=>{ el('line',{x1:x2(v),x2:x2(v),y1:m.t,y2:H2-m.b,class:'gl'},s2); txt(s2,x2(v),H2-8,(v*100)+'%',{'text-anchor':'middle'}); });
+  r2.forEach(([n,v,c],i)=>{ const y0=m.t+i*rh+rh*.2; txt(s2,100,y0+rh*.3+4,n,{'text-anchor':'end',fill:'var(--ink)'});
+    el('rect',{x:x2(0),y:y0,width:x2(v)-x2(0),height:rh*.6,rx:4,fill:c},s2); txt(s2,x2(v)+6,y0+rh*.3+4,pct(v),{class:'vlabel'}); });
+  $('cal').replaceChildren(s2);
+  table('cal-t',['','Average predicted','Actual'],[['Original recipe',pct(O.out_of_time.mean_pred),pct(O.out_of_time.default_rate)],['This pipeline',pct(M.test.mean_pred),pct(M.test.default_rate)]]);
+}
+
+/* ---------- drift ---------- */
+function drawDrift(){
+  const D=CR.drift, W=cw('dr',460),H=240,m={l:42,r:12,t:12,b:40}, n=D.length, x=i=>m.l+(i+.5)*(W-m.l-m.r)/n, y=lin(0,.3,H-m.b,m.t);
+  const s=svgRoot(W,H,'Predicted and actual default rate by quarter, 2016 to 2018. Actual runs 4 to 6.5 points above predicted from 2016 Q2 to 2017 Q3, then falls in 2018 because only finished loans are kept.');
+  hatch(s,'h18','var(--base)'); const i18=D.findIndex(d=>d.q.startsWith('2018'));
+  el('rect',{x:x(i18)-(W-m.l-m.r)/n/2,y:m.t,width:W-m.r-(x(i18)-(W-m.l-m.r)/n/2),height:H-m.b-m.t,fill:'url(#h18)'},s);
+  txt(s,W-m.r-4,m.t+12,'finished loans only',{'text-anchor':'end'});
+  yaxis(s,y,[0,.1,.2,.3],m.l,W-m.r,v=>(v*100)+'%');
+  D.forEach((d,i)=>{ if(d.q.endsWith('Q1')) txt(s,x(i),H-m.b+16,d.q.slice(0,4),{'text-anchor':'start'}); });
+  const ln=(k,c)=>el('polyline',{points:D.map((d,i)=>x(i).toFixed(1)+','+y(d[k]).toFixed(1)).join(' '),fill:'none',stroke:c,'stroke-width':2,'stroke-linejoin':'round'},s);
+  ln('pred',C.s1); ln('actual',C.s2);
+  D.forEach((d,i)=>{ el('circle',{cx:x(i),cy:y(d.actual),r:4,fill:C.s2,stroke:'var(--panel)','stroke-width':1.5},s); });
+  const ch=el('line',{class:'crosshair',y1:m.t,y2:H-m.b,opacity:0},s);
+  D.forEach((d,i)=>{ const r=el('rect',{x:x(i)-(W-m.l-m.r)/n/2,y:m.t,width:(W-m.l-m.r)/n,height:H-m.b-m.t,fill:'transparent',tabindex:0},s);
+    hover(r,ev=>{ ch.setAttribute('x1',x(i)); ch.setAttribute('x2',x(i)); ch.setAttribute('opacity',1);
+      showTip(ev,`${d.q} · ${fmt(d.loans)} loans`,[[pct(d.actual),'actual',C.s2],[pct(d.pred),'predicted',C.s1]]); });
+    r.addEventListener('pointerleave',()=>ch.setAttribute('opacity',0)); });
+  $('dr').replaceChildren(s);
+  legend('dr-lg',[['Actual',C.s2],['Predicted',C.s1]]);
+  table('dr-t',['Quarter','Loans','Actual','Predicted'],D.map(d=>[d.q,fmt(d.loans),pct(d.actual),pct(d.pred)]));
+  const NM={loan_amount:'loan amount',log_income:'income',loan_to_income:'loan / income',dti:'debt-to-income',fico:'FICO',emp_length_years:'employment',purpose:'purpose',home_ownership:'home',addr_state:'state',dti_unknown:'DTI unknown',emp_length_unknown:'employment unknown'};
+  const y2=lin(0,.3,H-m.b,m.t), s2=svgRoot(W,H,'Largest feature PSI by quarter. It stays under 0.1 through 2017 and rises to 0.22 by 2018 Q4.');
+  yaxis(s2,y2,[0,.1,.2,.3],m.l,W-m.r,v=>v.toFixed(1));
+  [[.1,'moderate'],[.25,'major']].forEach(([v,t])=>{ el('line',{x1:m.l,x2:W-m.r,y1:y2(v),y2:y2(v),stroke:'var(--ink2)','stroke-dasharray':'4 4'},s2); txt(s2,m.l+4,y2(v)-5,t); });
+  const bw=(W-m.l-m.r)/n;
+  D.forEach((d,i)=>{ const v=Math.max(...Object.values(d.psi)), g=el('g',{class:'bar-row',tabindex:0},s2);
+    el('rect',{class:'bar',x:x(i)-bw/2+2,y:y2(v),width:bw-4,height:H-m.b-y2(v),rx:3,fill:C.s1},g);
+    el('rect',{x:x(i)-bw/2,y:m.t,width:bw,height:H-m.b-m.t,fill:'transparent'},g);
+    if(d.q.endsWith('Q1')) txt(s2,x(i),H-m.b+16,d.q.slice(0,4),{'text-anchor':'start'});
+    hover(g,ev=>showTip(ev,d.q,[[v.toFixed(3),'largest PSI',C.s1],[NM[d.top]||d.top,'feature']])); });
+  $('psi').replaceChildren(s2);
+  table('psi-t',['Quarter','Largest PSI','Feature'],D.map(d=>[d.q,Math.max(...Object.values(d.psi)).toFixed(3),NM[d.top]||d.top]));
+}
+
+/* ---------- lessons ---------- */
+const BUGS=[
+ ['A debt-to-income of 999','533 loans have a DTI above 100, 38 of them exactly 999. That is a placeholder, not a ratio.','<strong>Now:</strong> null plus a <code>dti_unknown</code> flag, and a range test on 0–100.'],
+ ['"NI" employment','78,188 loans say <code>NI</code> for employment length. The original code read that as 0 years.','<strong>Now:</strong> null plus its own flag, which turns out to raise the risk.'],
+ ['A column that never changes','<code>experience_c</code> is 1 for every loan, so it carries no information.','<strong>Now:</strong> dropped from the features.'],
+ ['2018 looks too good','Only finished loans are kept, so 2018 Q4 shows a 2.4% default rate. Those loans finished early, mostly by paying off.','<strong>Now:</strong> reported in the drift report but called out, never used to judge the model.'],
+ ['Scored on made-up labels','The original evaluation scored a synthetic file whose labels came from a hand-written rule, so it never measured real loans.','<strong>Now:</strong> every number on this page is on real loans issued after training.'],
+ ['Re-landed months went missing','An early incremental model only looked for new months, so a corrected old month was ignored.','<strong>Now:</strong> rebuild any month whose load time is newer. The replay test re-lands a month and checks nothing changes.']];
+function bugs(){ $('bugs').innerHTML=BUGS.map(([t,p,b])=>`<div class="bug"><b>${t}</b><p>${p}</p><div class="by">${b}</div></div>`).join(''); }
+
+/* ---------- go ---------- */
+try{ presetBtns(); setPreset('typical'); drawPolicy(); arch(); drawYears(); drawBefore(); drawDrift(); bugs();
+  let lw=innerWidth, rt; addEventListener('resize',()=>{ if(innerWidth===lw) return; lw=innerWidth; clearTimeout(rt); rt=setTimeout(()=>{ scoreNow(); drawPolicy(); drawYears(); drawBefore(); drawDrift(); },150); }); }
+catch(e){ console.error(e); $('err').style.display='block'; }
+</script>
+</body>
+</html>
