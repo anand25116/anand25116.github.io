@@ -82,6 +82,12 @@ button:focus-visible,a:focus-visible,.bld:focus-visible{outline:3px solid var(--
 @media (min-width:1001px){ .stage>.insp{position:relative;top:auto;height:0;min-height:100%;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent} }
 .town{position:relative}
 .tscroll{overflow:hidden;padding-top:36px;contain:paint}
+#city{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.tscroll.zooming #city .pin{opacity:0;transition:opacity .25s}
+.tscroll.zooming .bld:focus,.tscroll.zooming .bld:focus-visible{outline:none}
+.tscroll.zooming #city .bld:not(.zoomed){opacity:.35;transition:opacity .6s}
+.zveil{position:fixed;inset:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .4s ease-in;z-index:50}
+.zveil.on{opacity:1}
 .town svg{display:block;width:100%;height:auto;overflow:visible}
 /* small screens: the whole town fits the width, so only the picked building keeps its (enlarged) name tag */
 @media (max-width:640px){ .tscroll{padding-top:30px;margin:0 -14px} #city .pin{display:none} #city .bld.sel .pin{display:inline} .bld.sel .pin,.bld.sel:hover .pin{transform:scale(2.1);transform-box:fill-box;transform-origin:50% 100%} }
@@ -303,7 +309,7 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:
           </div>
         </div>
         <div class="town">
-          <span class="hint">tap a building ↓</span>
+          <span class="hint">tap or double-tap a building</span>
           <div class="tscroll" id="tscroll"><svg id="city" viewBox="-680 -80 1360 780" role="img" aria-label="Isometric illustration of a small town. Job buildings: Rutgers IP&amp;O, CBIM lab, Wish Technologies and Upstackers, piped into a central data warehouse that feeds a dashboard billboard. Project buildings: an ACI regime shifts forecast station, a campus marketplace stall, a commit-classifier cottage with a wandering cat, an air-traffic control tower for a Wikipedia article on data stream mining, BookScout, live sentiment newsstand, a Mise en Place kitchen with bronze, silver and gold prep bowls on its sign, an NYC collisions intersection, and a loan office with a credit-risk gauge on its roof for a Lending Club default pipeline."></svg></div>
           <div class="key" id="key" role="group" aria-label="Light up buildings by skill"><span class="lbl">Map key: where I used</span></div>
           <div class="kmsg" id="kmsg" aria-live="polite"></div>
@@ -719,7 +725,7 @@ function open(id){
     <h2>${esc(i.k=='job'?i.n:i.n)}</h2><p class="org">${esc(i.org)}</p>${dash(id)}
     <h3>the story</h3>${i.p.map(p=>`<p>${esc(p)}</p>`).join('')}
     <h3>skills used (tap to light up the map)</h3>${skillBtns(i.sk)}
-    ${i.page?`<a class="ext" href="${i.page}">Open the interactive project page →</a><br>`:''}
+    ${i.page?`<a class="ext" href="${i.page}">Open the interactive project page →</a><br><span class="note">or double-click the building</span><br>`:''}
     ${i.url?`<a class="ext" href="${i.url}">${i.urlLabel||'Code on GitHub ↗'}</a><br>`:''}${i.url2?`<a class="ext" href="${i.url2}">${i.url2Label}</a><br>`:''}
     <button class="back" type="button" data-open="">← back to the town overview</button>`;
   countUp(I);
@@ -747,11 +753,38 @@ function light(k){
   $('kmsg').textContent=skill?`${SKN[skill]}: ${ids.filter(id=>IT[id].k!='hub').length} of ${Object.values(IT).filter(i=>i.k!='hub').length} buildings · ${ids.filter(id=>IT[id].k!='hub').map(id=>IT[id].sh).join(', ')}`:'';
 }
 
+/* =============== double-click: zoom into a building, then open its project page =============== */
+let lastTap={}, zooming=false;
+function zoomInto(id){
+  if(zooming) return; zooming=true;
+  const url=IT[id].page, svg=$('city'), box=$('tscroll'), b=$('b-'+id);
+  if(reduce){ location.href=url; return; }
+  open(id);
+  const S=svg.getBoundingClientRect(), C=box.getBoundingClientRect(), B=b.querySelector('.bodyg').getBoundingClientRect();
+  const ox=B.left+B.width/2-S.left, oy=B.top+B.height/2-S.top;                 // building centre, in the svg's own pixels
+  const k=Math.min(6,Math.max(2.2,Math.min(C.width/B.width,C.height/B.height)*.85));
+  const tx=(C.left+C.width/2)-(B.left+B.width/2), ty=(C.top+C.height/2)-(B.top+B.height/2);
+  svg.style.transformOrigin=`${ox}px ${oy}px`; svg.style.willChange='transform';
+  box.classList.add('zooming'); b.classList.add('zoomed');
+  requestAnimationFrame(()=>{ svg.style.transition='transform .9s cubic-bezier(.55,0,.25,1)'; svg.style.transform=`translate(${tx}px,${ty}px) scale(${k})`; });
+  const veil=document.createElement('div'); veil.className='zveil'; document.body.append(veil);
+  setTimeout(()=>veil.classList.add('on'),560);
+  setTimeout(()=>{ location.href=url; },1000);
+}
+// coming back with the browser's back button restores this page from cache, so undo the zoom
+addEventListener('pageshow',e=>{ if(!e.persisted) return; zooming=false; const svg=$('city'); svg.style.transition='none'; svg.style.transform=''; svg.style.willChange=''; $('tscroll').classList.remove('zooming'); document.querySelectorAll('.bld.zoomed').forEach(x=>x.classList.remove('zoomed')); document.querySelectorAll('.zveil').forEach(v=>v.remove()); });
+
 /* =============== events =============== */
 document.addEventListener('click',e=>{
   const s=e.target.closest('[data-skill]'); if(s){ light(s.dataset.skill); if(s.closest('#insp')) document.querySelector('.town').scrollIntoView({behavior:reduce?'auto':'smooth'}); return; }
   const o=e.target.closest('[data-open]'); if(o){ open(o.dataset.open||null); return; }
-  const b=e.target.closest('.bld'); if(b){ open(cur===b.dataset.id?null:b.dataset.id); if(innerWidth<1000) $('insp').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'}); }
+  const b=e.target.closest('.bld'); if(b){ const id=b.dataset.id, now=performance.now();
+    // a second click or tap on the same building within 400 ms steps inside it (works for mouse and touch alike)
+    if(lastTap.id===id&&now-lastTap.t<400){ clearTimeout(lastTap.timer); lastTap={}; if(IT[id].page){ zoomInto(id); } else if(cur!==id){ open(id); } return; }
+    clearTimeout(lastTap.timer); lastTap={id,t:now};
+    open(cur===id?null:id);
+    // phones: wait a beat before scrolling to the report, so a double-tap can still land on the building
+    if(innerWidth<1000) lastTap.timer=setTimeout(()=>$('insp').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'}),420); }
 });
 $('city').addEventListener('keydown',e=>{ const b=e.target.closest('.bld'); if(b&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); open(b.dataset.id); }});
 open(null);
