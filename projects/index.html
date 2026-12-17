@@ -123,7 +123,7 @@ footer{border-top:2px solid var(--line);margin-top:20px;padding:20px 0 40px;colo
   <footer><span>Anand Patel · data engineer</span><a href="../">← back to the town</a></footer>
 </div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter><linearGradient id="fadeDown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient></defs></svg>
-<script src="../town-data.js?v=2026-12-15b"></script>
+<script src="../town-data.js?v=2026-12-17"></script>
 <script src="art.js?v=2026-12-15"></script>
 <script>
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -135,7 +135,7 @@ const artOf=(id,k)=>{const a=typeof ART!='undefined'&&ART[id]; if(!a) return '<d
   const cloud=`<g class="cl" style="animation-delay:${-k*4}s"><path transform="translate(${vx+20} ${top+18}) scale(.6)" d="M0 30 q0 -22 26 -20 q8 -20 34 -12 q24 -10 30 14 q22 2 18 18z" fill="var(--panel)" stroke="var(--art)" stroke-width="2.4"/></g>`;
   return `<div class="art" aria-hidden="true"><svg viewBox="${vx.toFixed(1)} ${top.toFixed(1)} ${W.toFixed(1)} ${H.toFixed(1)}" preserveAspectRatio="xMidYMax meet">${cloud}${side}<polygon points="${plot}" fill="var(--grass)" stroke="var(--art)" stroke-width="1.5"/><g class="bodyg">${a.svg}</g></svg></div>`;};
 const fix=u=>/^https?:/.test(u)?u:'../'+u;
-document.getElementById('pgrid').innerHTML=ids.map(id=>{const i=IT[id]; const code=i.urlLabel||(/github\.com/.test(i.url)?'Code on GitHub ↗':'Link ↗');
+document.getElementById('pgrid').innerHTML=ids.map(id=>{const i={...IT[id],...(typeof CARD!='undefined'&&CARD[id]||{})}; const code=i.urlLabel||(/github\.com/.test(i.url)?'Code on GitHub ↗':'Link ↗');
   return `<article class="pc" data-id="${id}">${artOf(id,ids.indexOf(id))}<span class="pw">${esc(i.org)}</span><h2>${esc(i.n)}</h2><p>${esc(TAG[id]||'')}</p>`+
    `<div class="pf"><b>${esc(i.fact[0])}</b><span>${esc(i.fact[1])}</span></div><span class="ps">${esc(i.stack)}</span>`+
    `<div class="pl">${i.page?`<a class="go" href="${fix(i.page)}">Interactive page →</a>`:''}<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(code)}</a><a class="tw" href="../#town-${id}">Show in town</a></div></article>`;}).join('');
