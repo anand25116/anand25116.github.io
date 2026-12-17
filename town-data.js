@@ -46,12 +46,22 @@ const IT={
    fact:['90%','coverage won back after a shift'],fact2:['425','configurations × 5 seeds'],stack:'Python · PyTorch · Chronos · pandas · conformal prediction'}
 };
 // one-line summaries for the projects page
-const TAG={fin:'1.35 million real loans landed month by month, tested with dbt, and scored by a default model judged on later years.',
- aci:'How fast 90% forecast intervals win their coverage back after the data suddenly changes.',
- senti:'1.2 million Amazon reviews streamed through Kafka, scored as they land, with alerts when complaints spike.',
- mise:'32,719 free-text recipes turned into tested allergen and diet labels, then a week of dinners the whole family can eat.',
- nyc:'Every police-reported NYC crash since 2018, pulled incrementally and modelled with dbt on DuckDB.',
+const TAG={fin:'Lending Club loans warehoused month by month, then scored by a default model judged only on years it never saw.',
+ aci:'How fast Adaptive Conformal Inference recovers after a forecast\'s data suddenly changes, and what it costs in interval width.',
+ senti:'Amazon reviews replayed through Kafka and scored as they land, with an alert when a product\'s complaints spike.',
+ mise:'Allergen and diet labels you can test, pulled from free-text ingredients, then a week of dinners the whole family can eat.',
+ nyc:'Every police-reported NYC crash since 2018, pulled incrementally so late amendments get caught, then cleaned and tested.',
  commit:'Reads a git commit and guesses the kind of change: fix, feature, docs, test, refactor or chore.',
  wiki:'I expanded Wikipedia\'s Data stream mining article: learning from streams, delayed labels and fair evaluation.',
  market:'A buy-and-sell site for Rutgers students. I owned deployment, QA and message notifications.',
- book:'6 million Goodreads ratings, a self-checking warehouse, plain-language search and five recommenders put to the same test.'};
+ book:'Plain-language book search over Goodreads, with five recommenders put to the same test on held-out readers.'};
+// shorter label and stack for the projects page cards, so each card doesn't repeat what the others say
+const CARD={fin:{org:'Pipeline + risk model',stack:'dbt · DuckDB · scikit-learn'},
+ nyc:{org:'Incremental pipeline',stack:'dbt · DuckDB · NYC Open Data'},
+ mise:{org:'Grew out of VennPlate, HackRU 2025',stack:'dbt · DuckDB · rule seeds'},
+ book:{org:'Recommender',stack:'Sentence embeddings · ALS · FastAPI'},
+ senti:{stack:'Kafka · scikit-learn · DuckDB'},
+ commit:{stack:'scikit-learn · CodeBERT · Hugging Face'},
+ wiki:{stack:'Wikipedia · cited sources'},
+ market:{stack:'Next.js · Express · Socket.IO · MongoDB'},
+ aci:{stack:'PyTorch · Chronos · conformal prediction'}};
